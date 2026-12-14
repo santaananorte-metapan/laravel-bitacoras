@@ -26,6 +26,9 @@ return [
 
         'role' => Spatie\Permission\Models\Role::class,
 
+        'team' => null,
+
+        'default_model' => null,
     ],
 
     'table_names' => [
