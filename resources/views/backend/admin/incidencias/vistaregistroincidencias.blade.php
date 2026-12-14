@@ -150,7 +150,7 @@
                     formData.append('medida', medida);
                     formData.append('observacion', observacion);
 
-                    axios.post(urlAdmin + '/admin/bitacora-incidencias/registro', formData)
+                    axios.post('/admin/bitacora-incidencias/registro', formData)
                         .then((response) => {
                             closeLoading();
                             if (response.data.success === 1) {

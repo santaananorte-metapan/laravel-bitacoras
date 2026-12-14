@@ -142,7 +142,7 @@
             formData.append('equipo', equipo);
             formData.append('observacion', observacion);
 
-            axios.post(urlAdmin + '/admin/bitacora-novedades/registro', formData)
+            axios.post('/admin/bitacora-novedades/registro', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {

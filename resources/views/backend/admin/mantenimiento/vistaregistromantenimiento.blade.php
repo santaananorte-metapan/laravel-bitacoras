@@ -142,7 +142,7 @@
             formData.append('proximo', proximo);
             formData.append('observacion', observacion);
 
-            axios.post(urlAdmin + '/admin/bitacora-mantenimiento/registro', formData)
+            axios.post('/admin/bitacora-mantenimiento/registro', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {

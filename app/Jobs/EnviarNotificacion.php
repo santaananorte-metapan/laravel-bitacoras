@@ -53,7 +53,7 @@ class EnviarNotificacion implements ShouldQueue
             $client = new Client();
             $response = $client->post('https://onesignal.com/api/v1/notifications', [
                 'json' => [
-                    'app_id'           => env('ONESIGNAL_APP_ID'),
+                    'app_id'           => config('onesignal.app_id'),
                     'contents'         => ['en' => $mensajeNoti],
                     'headings'         => ['en' => $tituloNoti],
                     'android_channel_id' => 'a4d218c6-cfb3-4b3b-bf07-c76cf8d57b5e',
@@ -65,7 +65,7 @@ class EnviarNotificacion implements ShouldQueue
                     ],
                 ],
                 'headers' => [
-                    'Authorization' => 'Key ' . env('ONESIGNAL_REST_API_KEY'),
+                    'Authorization' => 'Key ' . config('onesignal.rest_api_key'),
                     'Content-Type'  => 'application/json',
                 ],
             ]);

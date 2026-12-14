@@ -264,7 +264,7 @@
                 formData.append('documento', documentoInput.files[0]);
             }
 
-            axios.post(urlAdmin + '/admin/ticket/registro', formData)
+            axios.post('/admin/ticket/registro', formData)
                 .then(({ data }) => {
                     if (data.success === 1) {
                         toastr.success('Registrado correctamente');

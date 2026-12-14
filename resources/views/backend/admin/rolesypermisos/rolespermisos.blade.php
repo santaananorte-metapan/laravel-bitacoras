@@ -224,7 +224,7 @@
             formData.append('idpermiso', idpermiso);
             formData.append('idrol', idrol);
 
-            axios.post(urlAdmin+'/admin/roles/permiso/borrar', formData, {
+            axios.post('/admin/roles/permiso/borrar', formData, {
             })
                 .then((response) => {
                     closeLoading()
@@ -256,7 +256,7 @@
             formData.append('idpermiso', idpermiso);
             formData.append('idrol', idrol);
 
-            axios.post(urlAdmin+'/admin/roles/permiso/agregar', formData, {
+            axios.post('/admin/roles/permiso/agregar', formData, {
             })
                 .then((response) => {
                     closeLoading()

@@ -228,7 +228,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin+'/admin/bitacora/novedadesacceso/informacion',{
+            axios.post('/admin/bitacora/novedadesacceso/informacion',{
                 'id': id
             })
                 .then((response) => {
@@ -297,7 +297,7 @@
             formData.append('equipo', equipo);
             formData.append('observacion', observacion);
 
-            axios.post(urlAdmin + '/admin/bitacora/novedadesacceso/actualizar', formData)
+            axios.post('/admin/bitacora/novedadesacceso/actualizar', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {

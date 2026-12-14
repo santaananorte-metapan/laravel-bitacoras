@@ -165,7 +165,7 @@
         formData.append('usuario', usuario);
         formData.append('password', password);
 
-        axios.post(urlAdmin+'/login', formData, {
+        axios.post('/login', formData, {
         })
             .then((response) => {
                 closeLoading();

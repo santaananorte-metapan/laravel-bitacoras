@@ -135,7 +135,7 @@
             var formData = new FormData();
             formData.append('password', passwordNueva);
 
-            axios.post(urlAdmin+'/admin/editar-perfil/actualizar', formData, {
+            axios.post('/admin/editar-perfil/actualizar', formData, {
             })
                 .then((response) => {
                     closeLoading()

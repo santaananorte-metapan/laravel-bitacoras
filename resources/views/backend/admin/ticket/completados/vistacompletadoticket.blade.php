@@ -295,7 +295,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin + '/admin/bitacora/incidencias/informacion', {
+            axios.post('/admin/bitacora/incidencias/informacion', {
                 'id': id
             })
                 .then((response) => {
@@ -356,7 +356,7 @@
             formData.append('medida', medida);
             formData.append('observacion', observacion);
 
-            axios.post(urlAdmin + '/admin/ticket-incidencias/actualizar/porrevisar', formData)
+            axios.post('/admin/ticket-incidencias/actualizar/porrevisar', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {
@@ -390,7 +390,7 @@
             formData.append('id', id);
             formData.append('estado', '1');
 
-            axios.post(urlAdmin + '/admin/ticket-incidencias/modificar/estado', formData)
+            axios.post('/admin/ticket-incidencias/modificar/estado', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {
@@ -412,7 +412,7 @@
             formData.append('id', id);
             formData.append('estado', '2');
 
-            axios.post(urlAdmin + '/admin/ticket-incidencias/modificar/estado', formData)
+            axios.post('/admin/ticket-incidencias/modificar/estado', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {

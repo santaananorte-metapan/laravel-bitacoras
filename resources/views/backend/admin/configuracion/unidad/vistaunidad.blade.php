@@ -251,7 +251,7 @@
             var formData = new FormData();
             formData.append('nombre', nombre);
 
-            axios.post(urlAdmin + '/admin/unidad/nuevo', formData, {})
+            axios.post('/admin/unidad/nuevo', formData, {})
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {
@@ -272,7 +272,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin + '/admin/unidad/informacion', {
+            axios.post('/admin/unidad/informacion', {
                 'id': id
             })
                 .then((response) => {
@@ -306,7 +306,7 @@
             formData.append('id', id);
             formData.append('nombre', nombre);
 
-            axios.post(urlAdmin + '/admin/unidad/editar', formData, {})
+            axios.post('/admin/unidad/editar', formData, {})
                 .then((response) => {
                     closeLoading();
 

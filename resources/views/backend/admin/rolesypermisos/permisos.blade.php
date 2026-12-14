@@ -332,7 +332,7 @@
             formData.append('rol', idrol);
             formData.append('idunidad', idunidad);
 
-            axios.post(urlAdmin+'/admin/permisos/nuevo-usuario', formData, {
+            axios.post('/admin/permisos/nuevo-usuario', formData, {
             })
                 .then((response) => {
                     closeLoading()
@@ -359,7 +359,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin+'/admin/permisos/info-usuario',{
+            axios.post('/admin/permisos/info-usuario',{
                 'id': id
             })
                 .then((response) => {
@@ -456,7 +456,7 @@
             formData.append('idunidad', idunidad);
 
 
-            axios.post(urlAdmin+'/admin/permisos/editar-usuario', formData, {
+            axios.post('/admin/permisos/editar-usuario', formData, {
             })
                 .then((response) => {
                     closeLoading()

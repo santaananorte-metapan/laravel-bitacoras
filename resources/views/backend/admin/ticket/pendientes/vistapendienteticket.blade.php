@@ -239,7 +239,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin + '/admin/ticket-incidencias/solucionado', {
+            axios.post('/admin/ticket-incidencias/solucionado', {
                 'id': id
             })
                 .then((response) => {

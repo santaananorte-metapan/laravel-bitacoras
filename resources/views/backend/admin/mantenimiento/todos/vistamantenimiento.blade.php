@@ -317,7 +317,7 @@
             openLoading();
             document.getElementById("formulario-editar").reset();
 
-            axios.post(urlAdmin + '/admin/bitacora/mantenimiento/informacion', { 'id': id })
+            axios.post('/admin/bitacora/mantenimiento/informacion', { 'id': id })
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {
@@ -368,7 +368,7 @@
             formData.append('proximo', proximo);
             formData.append('observacion', observacion);
 
-            axios.post(urlAdmin + '/admin/bitacora/mantenimiento/actualizar', formData)
+            axios.post('/admin/bitacora/mantenimiento/actualizar', formData)
                 .then((response) => {
                     closeLoading();
                     if (response.data.success === 1) {
