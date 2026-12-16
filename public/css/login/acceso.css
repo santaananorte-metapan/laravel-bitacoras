@@ -208,7 +208,7 @@ body {
 .enlace-soporte a { color: #c7d2fe; font-weight: 500; }
 
 /* Página pública para crear ticket */
-.login-wrap.ancho { max-width: 560px; }
+.login-wrap.ancho { max-width: 680px; }
 
 textarea.input { height: auto; min-height: 130px; padding: 12px 14px; resize: vertical; line-height: 1.45; }
 select.input { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
