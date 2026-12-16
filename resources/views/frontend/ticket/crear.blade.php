@@ -21,7 +21,7 @@
 
             <div class="field">
                 <label for="nombre">Nombre de usuario<span class="req">*</span></label>
-                <input type="text" class="input" id="nombre" name="nombre" maxlength="100" autocomplete="name" placeholder="Su nombre">
+                <input type="text" class="input" id="nombre" name="nombre" maxlength="100" autocomplete="off" placeholder="Su nombre">
             </div>
 
             <div class="field">
