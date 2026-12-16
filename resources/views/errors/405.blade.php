@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('codigo', '405')
+@section('titulo', 'Acción no permitida')
+@section('mensaje', 'No se puede abrir esta dirección de esa forma. Regrese e intente de nuevo desde el sistema.')
+@section('icono', 'fa-ban')
+@section('color', '#e11d48') @section('fondo', '#ffe4e6')

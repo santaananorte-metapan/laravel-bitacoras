@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('codigo', '503')
+@section('titulo', 'Sistema en mantenimiento')
+@section('mensaje', 'Estamos haciendo mejoras. El sistema volverá a estar disponible en unos minutos.')
+@section('icono', 'fa-tools')
+@section('color', '#0891b2') @section('fondo', '#cffafe')

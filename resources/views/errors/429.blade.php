@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('codigo', '429')
+@section('titulo', 'Demasiados intentos')
+@section('mensaje', 'Hizo varias solicitudes seguidas. Espere un minuto e intente de nuevo.')
+@section('icono', 'fa-stopwatch')
+@section('color', '#d97706') @section('fondo', '#fef3c7')

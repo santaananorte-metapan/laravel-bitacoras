@@ -1,48 +1,7 @@
-@extends('adminlte::page')
-
-@section('title', 'Error 419')
-
-@section('content_header')
-    <h1>Error 419</h1>
-@stop
-{{-- Activa plugins que necesitas --}}
-@section('plugins.Datatables', true)
-@section('plugins.DatatablesPlugins', true)
-@section('plugins.Toastr', true)
-@section('plugins.Sweetalert2', true)
-
-@section('content_top_nav_right')
-
-    <li class="nav-item">
-        <span class="nav-link text-dark">
-            <i class="fas fa-user-circle mr-1"></i>
-            {{ Auth::guard('admin')->user()->nombre }}
-        </span>
-    </li>
-
-@endsection
-
-@section('content')
-
-    <div id="divcontenedor">
-        <section class="content-header">
-            <div class="container-fluid">
-                <section class="content">
-                    <div class="error-page">
-                        <h2 class="headline text-danger">419</h2>
-
-                        <div class="error-content">
-                            <h3><i class="fas fa-exclamation-triangle text-danger"></i> Oops! Error 419.</h3>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </section>
-    </div>
-
-@stop
-
-@section('js')
-
-
-@endsection
+@extends('errors.layout')
+@section('codigo', '419')
+@section('titulo', 'La página expiró')
+@section('mensaje', 'Pasó mucho tiempo sin actividad. Recargue la página e intente de nuevo.')
+@section('icono', 'fa-hourglass-end')
+@section('color', '#d97706') @section('fondo', '#fef3c7')
+@section('accion')<a href="javascript:location.reload()" class="btn btn-principal"><i class="fas fa-redo"></i> Recargar</a>@endsection
