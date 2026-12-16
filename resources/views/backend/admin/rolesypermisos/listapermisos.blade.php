@@ -3,8 +3,22 @@
 @section('title', 'Todos los Permisos')
 
 @section('content_header')
-    <h1>Todos los Permisos</h1>
+    <div class="d-flex flex-wrap align-items-center justify-content-between encabezado-admin">
+        <div>
+            <h1 class="m-0">Todos los permisos</h1>
+            <p class="text-muted mb-0">Permisos que existen en el sistema. Se asignan a cada rol desde la pantalla de Roles.</p>
+        </div>
+        <div class="mt-2 mt-md-0">
+            <a href="{{ route('admin.roles.index') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left mr-1"></i> Volver a roles
+            </a>
+            <button type="button" onclick="modalAgregar()" class="btn btn-primary ml-1">
+                <i class="fas fa-plus mr-1"></i> Nuevo permiso
+            </button>
+        </div>
+    </div>
 @stop
+
 {{-- Activa plugins que necesitas --}}
 @section('plugins.Datatables', true)
 @section('plugins.DatatablesPlugins', true)
@@ -16,134 +30,69 @@
 
     <link href="{{ asset('css/toastr.min.css') }}" type="text/css" rel="stylesheet" />
 
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre ?? 'Usuario' }}</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-
-            <div class="dropdown-divider"></div>
-
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 @endsection
+@section('css')
+    <link href="{{ asset('css/tablas-admin.css') }}?v={{ filemtime(public_path('css/tablas-admin.css')) }}" rel="stylesheet">
+@stop
+
 @section('content')
-
     <div id="divcontenedor">
-        <section class="content-header">
-            <div class="container-fluid">
-                <button type="button" onclick="modalAgregar()" class="btn btn-success btn-sm">
-                    <i class="fas fa-pencil-alt"></i>
-                    Agregar Permiso
-                </button>
-            </div>
-        </section>
-
         <section class="content">
             <div class="container-fluid">
-                <div class="card card-success">
-                    <div class="card-header">
-                        <h3 class="card-title">Lista</h3>
+                <div class="card tarjeta-admin">
+                    <div class="card-header d-flex align-items-center">
+                        <h3 class="card-title mb-0">Lista de permisos</h3>
+                        <span class="badge badge-pill badge-primary ml-2" id="total-permisos"></span>
                     </div>
                     <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div id="tablaDatatable"></div>
-                            </div>
-                        </div>
+                        <div id="tablaDatatable"></div>
                     </div>
                 </div>
             </div>
         </section>
 
-
         <div class="modal fade" id="modalAgregar">
-            <div class="modal-dialog">
+            <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h4 class="modal-title">Nuevo Permiso</h4>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <h4 class="modal-title"><i class="fas fa-key mr-2 text-warning"></i>Nuevo permiso</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <div class="modal-body">
-                        <form id="formulario-nuevo">
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-12">
-
-                                        <p>Esta acción agregara el "Permiso", pero se debera modificar el sistema para su utilización.</p>
-
-                                        <div class="form-group">
-                                            <label>Nombre</label>
-                                            <input type="text" maxlength="200" autocomplete="off" class="form-control" id="nombre-nuevo" placeholder="Nombre">
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label>Descripción</label>
-                                            <input type="text" maxlength="200" autocomplete="off" class="form-control" id="descripcion-nuevo" placeholder="Descripción">
-                                        </div>
-
-                                    </div>
-                                </div>
+                        <div class="alert alert-light border mb-3">
+                            <i class="fas fa-info-circle mr-1 text-primary"></i>
+                            El permiso se crea aquí, pero para que tenga efecto hay que usarlo en el sistema (por ejemplo, en el menú).
+                        </div>
+                        <form id="formulario-nuevo" onsubmit="event.preventDefault(); agregarPermiso();">
+                            <div class="form-group">
+                                <label for="nombre-nuevo">Nombre</label>
+                                <input type="text" maxlength="200" autocomplete="off" class="form-control" id="nombre-nuevo" placeholder="Ejemplo: ticket.sidebar">
                             </div>
+                            <div class="form-group mb-0">
+                                <label for="descripcion-nuevo">Descripción</label>
+                                <input type="text" maxlength="200" autocomplete="off" class="form-control" id="descripcion-nuevo" placeholder="Para qué sirve el permiso">
+                            </div>
+                            <button type="submit" class="d-none"></button>
                         </form>
                     </div>
                     <div class="modal-footer justify-content-between">
-                        <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-success" onclick="agregarPermiso()">Agregar</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="modalBorrar">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h4 class="modal-title">Borrar Permiso Global</h4>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="agregarPermiso()">
+                            <i class="fas fa-save mr-1"></i> Guardar
                         </button>
-                    </div>
-                    <div class="modal-body">
-                        <form id="formulario-borrar">
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-12">
-
-                                        <p>Esta acción eliminara el Permiso en "Todos los Roles."</p>
-
-                                        <div class="form-group">
-                                            <input type="hidden" id="idborrar">
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="modal-footer justify-content-between">
-                        <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-danger" onclick="borrar()">Borrar</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-
-
 @stop
 
 
@@ -154,77 +103,80 @@
     <script src="{{ asset('js/alertaPersonalizada.js') }}"></script>
 
     <script>
-        $(document).ready(function () {
-            const ruta = "{{ url('/admin/roles/permisos-todos/tabla') }}";
+        const rutaTabla = "{{ url('/admin/roles/permisos-todos/tabla') }}";
 
-            $('#tablaDatatable').load(ruta, function () {
-                // Inicializar DataTable cuando el HTML ya está en el DOM
-                $('#tabla').DataTable({
+        // Carga la tabla y le aplica DataTable (también al recargar después de guardar o eliminar)
+        function cargarTabla() {
+            $('#tablaDatatable').load(rutaTabla, function () {
+                var tabla = $('#tabla').DataTable({
                     paging: true,
                     lengthChange: true,
                     searching: true,
                     ordering: true,
+                    order: [[0, 'asc']],
                     info: true,
                     autoWidth: false,
                     responsive: true,
                     pagingType: "full_numbers",
-                    lengthMenu: [[10, 25, 50, 100, 150, -1],[10, 25, 50, 100, 150, "Todo"]],
+                    columnDefs: [{ targets: 4, searchable: false }],
+                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todo"]],
                     language: {
                         sProcessing: "Procesando...",
                         sLengthMenu: "Mostrar _MENU_ registros",
-                        sZeroRecords: "No se encontraron resultados",
-                        sEmptyTable: "Ningún dato disponible en esta tabla",
-                        sInfo: "Mostrando registros del _START_ al _END_ de un total de _TOTAL_ registros",
-                        sInfoEmpty: "Mostrando registros del 0 al 0 de un total de 0 registros",
-                        sInfoFiltered: "(filtrado de un total de _MAX_ registros)",
+                        sZeroRecords: "No se encontraron permisos",
+                        sEmptyTable: "Todavía no hay permisos",
+                        sInfo: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+                        sInfoEmpty: "Mostrando 0 a 0 de 0 registros",
+                        sInfoFiltered: "(filtrado de _MAX_)",
                         sSearch: "Buscar:",
                         oPaginate: { sFirst: "Primero", sLast: "Último", sNext: "Siguiente", sPrevious: "Anterior" },
-                        oAria: { sSortAscending: ": Activar para ordenar ascendente", sSortDescending: ": Activar para ordenar descendente" }
+                        oAria: { sSortAscending: ": ordenar ascendente", sSortDescending: ": ordenar descendente" }
                     },
-
-                    // 👇 Esto coloca "Mostrar" a la IZQ y "Buscar" a la DER
                     dom:
-                        "<'row align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
-                        "tr" +
+                        "<'row align-items-center mb-2'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
+                        "<'table-responsive'tr>" +
                         "<'row align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>"
                 });
 
-                // Opcional: inputs compactos y bonitos
                 $('#tabla_length select').addClass('form-control form-control-sm');
-                $('#tabla_filter input').addClass('form-control form-control-sm').css('display','inline-block');
+                $('#tabla_filter input').addClass('form-control form-control-sm').attr('placeholder', 'Permiso o descripción');
+                $('#total-permisos').text(tabla.rows().count());
             });
+        }
 
-        });
-    </script>
+        $(document).ready(cargarTabla);
 
-    <script>
+        function recargar(){
+            cargarTabla();
+        }
 
         function modalAgregar(){
             document.getElementById("formulario-nuevo").reset();
             $('#modalAgregar').modal('show');
+            setTimeout(function () { $('#nombre-nuevo').trigger('focus'); }, 400);
         }
 
         function agregarPermiso(){
-            var nombre = document.getElementById('nombre-nuevo').value;
-            var descripcion = document.getElementById('descripcion-nuevo').value;
+            var nombre = document.getElementById('nombre-nuevo').value.trim();
+            var descripcion = document.getElementById('descripcion-nuevo').value.trim();
 
-            if(nombre === ''){
-                toastr.error('Nombre es requerido')
+            if (nombre === '') {
+                toastr.error('Nombre es requerido');
                 return;
             }
 
-            if(nombre.length > 200){
-                toastr.error('Máximo 200 caracteres para Nombre')
+            if (nombre.length > 200) {
+                toastr.error('Máximo 200 caracteres para Nombre');
                 return;
             }
 
-            if(descripcion === ''){
-                toastr.error('Descripción es requerido')
+            if (descripcion === '') {
+                toastr.error('Descripción es requerida');
                 return;
             }
 
-            if(descripcion.length > 200){
-                toastr.error('Máximo 200 caracteres para Descripción')
+            if (descripcion.length > 200) {
+                toastr.error('Máximo 200 caracteres para Descripción');
                 return;
             }
 
@@ -232,75 +184,58 @@
             formData.append('nombre', nombre);
             formData.append('descripcion', descripcion);
 
-            axios.post('/admin/permisos/extra-nuevo',formData,  {
-            })
+            axios.post('/admin/permisos/extra-nuevo', formData)
                 .then((response) => {
-                    closeLoading()
-                    $('#modalAgregar').modal('hide');
-
-                    if(response.data.success === 1){
-                        alertaMensaje('warning', 'Nombre Repetido', 'Cambiar el nombre del Permiso');
-                    }
-                    else if(response.data.success === 2){
+                    if (response.data.success === 1) {
+                        toastr.error('Ya existe un permiso con ese nombre');
+                    } else if (response.data.success === 2) {
+                        $('#modalAgregar').modal('hide');
                         toastr.success('Permiso agregado');
                         recargar();
-                    }
-                    else{
+                    } else {
                         toastr.error('Error al agregar');
                     }
                 })
-                .catch((error) => {
-                    closeLoading()
+                .catch(() => {
                     toastr.error('Error al agregar');
                 });
         }
 
+        // Confirma antes de eliminar; el borrado se hace dentro de la misma ventana
+        function modalBorrar(id, nombre, roles){
+            var aviso = roles > 0
+                ? '<br><b>' + roles + (roles === 1 ? ' rol lo tiene' : ' roles lo tienen') + '</b> y lo perderán.'
+                : '';
 
-
-        // se recibe el ID del permiso a eliminar
-        function modalBorrar(id){
-            $('#idborrar').val(id);
-            $('#modalBorrar').modal('show');
-        }
-
-        function borrar(){
-            openLoading()
-            // se envia el ID del permiso
-            var idpermiso = document.getElementById('idborrar').value;
-
-            var formData = new FormData();
-            formData.append('idpermiso', idpermiso);
-
-            axios.post('/admin/permisos/extra-borrar', formData, {
-            })
-                .then((response) => {
-                    closeLoading()
-                    $('#modalBorrar').modal('hide');
-
-                    if(response.data.success === 1){
-                        toastr.success('Permiso globalmente eliminado');
-                        recargar();
-                    }else{
-                        toastr.error('Error al eliminar');
-                    }
-                })
-                .catch((error) => {
-                    closeLoading()
+            Swal.fire({
+                title: '¿Eliminar el permiso?',
+                html: '<code>' + $('<div>').text(nombre).html() + '</code><br>Se quitará de todos los roles.' + aviso,
+                type: 'warning',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#dc3545',
+                reverseButtons: true,
+                focusCancel: true,
+                showLoaderOnConfirm: true,
+                allowOutsideClick: function () { return !Swal.isLoading(); },
+                preConfirm: function () {
+                    var formData = new FormData();
+                    formData.append('idpermiso', id);
+                    return axios.post('/admin/permisos/extra-borrar', formData)
+                        .then(function (response) { return response.data; })
+                        .catch(function () { Swal.showValidationMessage('No se pudo eliminar. Intente de nuevo.'); });
+                }
+            }).then(function (r) {
+                if (!r.value) return;
+                if (r.value.success === 1) {
+                    toastr.success('Permiso eliminado');
+                    recargar();
+                } else {
                     toastr.error('Error al eliminar');
-                });
+                }
+            });
         }
-
-        function recargar(){
-            var ruta = "{{ url('/admin/roles/permisos-todos/tabla') }}";
-            $('#tablaDatatable').load(ruta);
-        }
-
     </script>
-
-
-
-
-
-
 @endsection
-

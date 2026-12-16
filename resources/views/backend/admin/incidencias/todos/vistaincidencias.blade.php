@@ -17,24 +17,11 @@
     <link href="{{ asset('css/select2.min.css') }}" type="text/css" rel="stylesheet">
     <link href="{{ asset('css/select2-bootstrap-5-theme.min.css') }}" type="text/css" rel="stylesheet">
 
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre }}</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 @endsection
 
@@ -60,26 +47,63 @@
             <div class="container-fluid">
                 <div class="card card-gray-dark">
                     <div class="card-header">
-                        <h3 class="card-title">Listado</h3>
+                        <h3 class="card-title">Listado de Incidencias</h3>
+                        @include('backend.admin.partials.botonesexportar', ['tipo' => 'incidencias'])
                     </div>
                     <div class="card-body">
 
-                        {{-- FILTROS DE FECHA --}}
+                        {{-- FILTROS --}}
                         <div class="row mb-3">
-                            <div class="col-md-3">
+                            <div class="col-md-4 col-lg-2 mb-2">
                                 <label>Desde</label>
                                 <input type="date" class="form-control" id="filtro-desde">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4 col-lg-2 mb-2">
                                 <label>Hasta</label>
                                 <input type="date" class="form-control" id="filtro-hasta">
                             </div>
-                            <div class="col-md-4 d-flex align-items-end">
-                                <button type="button" class="btn btn-primary mr-2" onclick="filtrar()">
-                                    <i class="fas fa-search"></i> Filtrar
-                                </button>
-                                <button type="button" class="btn btn-default" onclick="limpiarFiltro()">
+                            <div class="col-md-4 col-lg-2 mb-2">
+                                <label>Unidad</label>
+                                <select class="form-control" id="filtro-unidad">
+                                    <option value="">Todas</option>
+                                    @foreach($arrayUnidades as $unidad)
+                                        <option value="{{ $unidad->id }}">{{ $unidad->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4 col-lg-2 mb-2">
+                                <label>Estado</label>
+                                <select class="form-control" id="filtro-estado">
+                                    <option value="">Todos</option>
+                                    <option value="0">Pendiente</option>
+                                    <option value="1">En proceso</option>
+                                    <option value="2">Completado</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 col-lg-2 mb-2">
+                                <label>Nivel</label>
+                                <select class="form-control" id="filtro-nivel">
+                                    <option value="">Todos</option>
+                                    <option value="1">Ordinarios</option>
+                                    <option value="2">Relevantes</option>
+                                    <option value="3">Críticos</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 col-lg-2 mb-2">
+                                <label>Atendió</label>
+                                <select class="form-control" id="filtro-usuario">
+                                    <option value="">Todos</option>
+                                    @foreach($arrayUsuarios as $usuario)
+                                        <option value="{{ $usuario->id }}">{{ $usuario->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 d-flex justify-content-end">
+                                <button type="button" class="btn btn-default mr-2" onclick="limpiarFiltro()">
                                     Limpiar
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="filtrar()">
+                                    <i class="fas fa-search"></i> Filtrar
                                 </button>
                             </div>
                         </div>
@@ -178,20 +202,29 @@
 
 @section('js')
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap4.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
 
 
 
     <script src="{{ asset('js/toastr.min.js') }}" type="text/javascript"></script>
+    @include('backend.admin.partials.scriptsexportar')
     <script src="{{ asset('js/axios.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/alertaPersonalizada.js') }}"></script>
     <script src="{{ asset('js/select2.min.js') }}" type="text/javascript"></script>
 
     <script>
         const rutaTabla = "{{ url('/admin/bitacora/lista/incidencias/tabla') }}";
+
+        // filtros que usan la tabla y el PDF
+        function filtrosListado() {
+            return {
+                desde: $('#filtro-desde').val(),
+                hasta: $('#filtro-hasta').val(),
+                estado: $('#filtro-estado').val(),
+                unidad: $('#filtro-unidad').val(),
+                nivel: $('#filtro-nivel').val(),
+                usuario: $('#filtro-usuario').val()
+            };
+        }
 
         function initDataTable() {
             // Si ya hay instancia, destrúyela antes de re-crear
@@ -221,27 +254,12 @@
                     oPaginate: {sFirst: "Primero", sLast: "Último", sNext: "Siguiente", sPrevious: "Anterior"},
                     oAria: {sSortAscending: ": Orden ascendente", sSortDescending: ": Orden descendente"}
                 },
+                columnDefs: [{ targets: 'no-exportar', orderable: false, searchable: false }],
+                buttons: [Exportar.botonExcel('incidencias')],
                 dom:
-                    "<'row mb-2'<'col-12'B>>" +
                     "<'row align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
-                    "tr" +
-                    "<'row align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-                buttons: [
-                    {
-                        extend: 'excelHtml5',
-                        text: '<i class="fas fa-file-excel"></i> Descargar Excel',
-                        className: 'btn btn-success btn-sm',
-                        title: null,
-                        filename: function () {
-                            const desde = $('#filtro-desde').val();
-                            const hasta = $('#filtro-hasta').val();
-                            return 'incidencias' + (desde || hasta ? '_' + (desde || 'inicio') + '_' + (hasta || 'hoy') : '');
-                        },
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 6] // todas menos "Opciones"
-                        }
-                    }
-                ]
+                    "<'table-responsive'tr>" +
+                    "<'row align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>"
             });
 
             $('#tabla_length select').addClass('form-control form-control-sm');
@@ -250,10 +268,7 @@
 
         // Carga la tabla enviando los filtros (GET)
         function cargarTabla() {
-            const params = $.param({
-                desde: $('#filtro-desde').val(),
-                hasta: $('#filtro-hasta').val()
-            });
+            const params = $.param(Exportar.filtros());
 
             $('#tablaDatatable').load(rutaTabla + '?' + params, function () {
                 initDataTable();
@@ -279,11 +294,14 @@
         function limpiarFiltro() {
             $('#filtro-desde').val('');
             $('#filtro-hasta').val('');
+            $('#filtro-estado, #filtro-nivel, #filtro-usuario').val('');
+            $('#filtro-unidad').val('').trigger('change.select2');
             cargarTabla();
         }
 
         // Primera carga
         $(function () {
+            selectConBuscador('#filtro-unidad', 'Todas');
             cargarTabla();
         });
 
@@ -381,7 +399,7 @@
                 cancelButtonText: 'Cancelar',
                 confirmButtonText: 'Si'
             }).then((result) => {
-                if (result.isConfirmed) {
+                if (result.value) {
                     borrarFila(id);
                 }
             })

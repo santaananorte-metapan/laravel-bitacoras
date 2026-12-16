@@ -14,9 +14,9 @@ return [
     |
     */
 
-    'title' => 'Bitacoras',
+    'title' => 'Sistema Municipal de Ticket de Soporte',
     'title_prefix' => '',
-    'title_postfix' => '',
+    'title_postfix' => ' — Sistema Municipal de Ticket de Soporte',
 
     /*
     |--------------------------------------------------------------------------
@@ -63,12 +63,12 @@ return [
     |
     */
 
-    'logo' => '<b>Bitacoras</b>',
-    'logo_img' => 'images/logosistema.png',
-    'logo_img_class' => 'brand-image img-circle elevation-3',
+    'logo' => '<span class="marca-sistema"><b>Sistema Municipal de</b><br>Ticket de Soporte</span>',
+    'logo_img' => 'images/escudo-blanco.png',
+    'logo_img_class' => 'brand-image',
     'logo_img_xl' => null,
     'logo_img_xl_class' => 'brand-image-xs',
-    'logo_img_alt' => 'Admin Logo',
+    'logo_img_alt' => 'Santa Ana Norte',
 
     /*
     |--------------------------------------------------------------------------
@@ -113,8 +113,8 @@ return [
         'enabled' => true,
         'mode' => 'fullscreen',
         'img' => [
-            'path' => 'images/logosistema.png',
-            'alt' => 'Bitacoras',
+            'path' => 'images/escudo-azul.png',
+            'alt' => 'Sistema Municipal de Ticket de Soporte',
             'effect' => 'animation__shake',
             'width' => 60,
             'height' => 60,
@@ -133,7 +133,7 @@ return [
     |
     */
 
-    'usermenu_enabled' => true,
+    'usermenu_enabled' => false,
     'usermenu_header' => false,
     'usermenu_header_class' => 'bg-primary',
     'usermenu_image' => false,
@@ -321,13 +321,6 @@ return [
                     'icon' => 'far fa-circle',
                     'route' => 'admin.permisos.index',
                 ],
-
-                [
-                    'text' => 'Reportes Todos',
-                    'icon' => 'far fa-circle',
-                    'route' => 'admin.reportes.todos.index',
-                ],
-
             ],
         ],
 
@@ -388,46 +381,41 @@ return [
             ],
         ],
         [
-            'text'    => 'Configuración',
-            'icon'    => 'fas fa-pen-alt',
-            'can'     => 'admin.sidebar.roles.y.permisos',
-            'submenu' => [
-                [
-                    'text' => 'Unidades',
-                    'icon' => 'far fa-circle',
-                    'route' => 'admin.unidad.index',
-                ],
-
-
-
-
-            ],
-        ],
-
-
-
-        [
-            'text'  => 'Generar Ticket',
-            'icon'  => 'fas fa-file-alt',
-            'route' => 'admin.ticket.generar.index',
-            'can'   => 'ticket.sidebar',
-        ],
-
-
-        [
-            'text'  => 'Ticket Pendientes',
-            'icon'  => 'fas fa-file-alt',
-            'route' => 'admin.ticket.pendiente.index',
-            'can'   => 'ticket.sidebar',
-        ],
-
-
-
-        [
             'text'  => 'Incidencias Por Revisar',
             'icon'  => 'fas fa-file-alt',
             'route' => 'admin.ticket.incidencias.porrevisar.index',
             'can'   => 'editor.sidebar.dashboard',
+        ],
+
+        [
+            'text'  => 'Cronogramas',
+            'icon'  => 'fas fa-project-diagram',
+            'route' => 'admin.cronogramas.index',
+            'active' => ['admin/cronogramas*'],
+            'can'   => 'editor.sidebar.dashboard',
+        ],
+
+        [
+            'text'  => 'Unidades',
+            'icon'  => 'fas fa-building',
+            'route' => 'admin.unidad.index',
+            'can'   => 'editor.sidebar.dashboard',
+        ],
+
+        // Cuenta del usuario (antes estaba en la esquina superior derecha)
+        ['header' => 'MI CUENTA'],
+
+        [
+            'text'  => 'Editar Perfil',
+            'icon'  => 'fas fa-user',
+            'route' => 'admin.perfil',
+        ],
+
+        [
+            'text'  => 'Cerrar Sesión',
+            'icon'  => 'fas fa-sign-out-alt',
+            'url'   => '#',
+            'id'    => 'menu-cerrar-sesion',
         ],
 
 

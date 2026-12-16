@@ -7,7 +7,7 @@
         <th  style="width: 12%">Novedad</th>
         <th  style="width: 12%">Equipo</th>
         <th  style="width: 12%">Observaciones</th>
-        <th  style="width: 8%">Opciones</th>
+        <th class="no-exportar" style="width: 8%">Opciones</th>
     </tr>
     </thead>
     <tbody>

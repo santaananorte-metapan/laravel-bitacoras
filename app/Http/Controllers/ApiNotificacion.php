@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Administrador;
 use App\Models\BitacorasIncidencias;
+use App\Models\Unidad;
 use App\Jobs\EnviarNotificacion;
 use Carbon\Carbon;
 use OneSignal;
@@ -43,8 +44,8 @@ class ApiNotificacion extends Controller
 
             $data = $arrayTicket->map(function ($ticket) {
 
-                // Buscar el administrador y su unidad
-                $administrador = Administrador::with('unidad')->find($ticket->id_usuario);
+                // la unidad viene en el ticket (los públicos no tienen usuario)
+                $nombreUnidad = Unidad::where('id', $ticket->id_unidad)->value('nombre');
 
                 return [
                     'id'                 => $ticket->id,
@@ -60,7 +61,8 @@ class ApiNotificacion extends Controller
                     'observaciones'      => $ticket->observaciones,
                     'estado'             => $ticket->estado,
                     'fecha_solucionado'  => $ticket->fecha_solucionado,
-                    'nombre_unidad'      => $administrador?->unidad?->nombre ?? 'Sin unidad',
+                    'nombre_unidad'      => $nombreUnidad ?? 'Sin unidad',
+                    'nombre_solicitante' => $ticket->nombre_solicitante,
                 ];
             });
 

@@ -1,98 +1,62 @@
-<div class="mb-3 d-flex flex-wrap align-items-end" style="gap: 8px;">
-    <div>
-        <label class="mb-1 small font-weight-bold">Filtrar por Nombre</label>
-        <input type="text" id="filtro-nombre" class="form-control form-control-sm" placeholder="Buscar nombre...">
-    </div>
-    <div>
-        <label class="mb-1 small font-weight-bold">Filtrar por Rol</label>
-        <select id="filtro-rol" class="form-control form-control-sm">
-            <option value="">-- Todos --</option>
-            @foreach($roles as $key => $value)
-                <option value="{{ $value }}">{{ $value }}</option>
-            @endforeach
-        </select>
-    </div>
-    <div>
-        <label class="mb-1 small font-weight-bold">Filtrar por Unidad</label>
-        <select id="filtro-unidad" class="form-control form-control-sm">
-            <option value="">-- Todas --</option>
-            @foreach($arrayUnidad as $item)
-                <option value="{{ $item->nombre }}">{{ $item->nombre }}</option>
-            @endforeach
-        </select>
-    </div>
-    <div>
-        <button id="btn-limpiar-filtros" class="btn btn-secondary btn-sm">
-            <i class="fas fa-times"></i> Limpiar
-        </button>
-    </div>
-</div>
-
-<table id="tabla" class="table table-bordered table-striped">
+<table id="tabla" class="table table-bordered table-striped tabla-admin mb-0">
     <thead>
     <tr>
         <th>Nombre</th>
-        <th>Rol</th>
-        <th>Usuario</th>
-        <th>Unidad Asignada</th>
-        <th>Opciones</th>
+        <th style="width: 180px">Usuario</th>
+        <th>Correo</th>
+        <th style="width: 140px">Rol</th>
+        <th style="width: 170px">Opciones</th>
     </tr>
     </thead>
     <tbody>
     @foreach($usuarios as $dato)
+        @php
+            $rol = $dato->roles->pluck('name')->implode(', ');
+            $iniciales = collect(preg_split('/\s+/u', trim($dato->nombre)))->filter()->take(2)
+                ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+        @endphp
         <tr>
-            <td>{{ $dato->nombre }}</td>
-            <td>{{ $dato->roles->implode('name', ', ') }}</td>
-            <td>{{ $dato->usuario }}</td>
-            <td>{{ $dato->nombreUnidad }}</td>
+            <td data-order="{{ $dato->nombre }}">
+                <div class="celda-icono">
+                    <span class="icono-circulo iniciales {{ $dato->roles->contains('name', 'admin') ? 'ambar' : '' }}">{{ $iniciales ?: '?' }}</span>
+                    <span class="celda-nombre">{{ $dato->nombre }}</span>
+                </div>
+            </td>
+            <td><span class="celda-codigo">{{ $dato->usuario }}</span></td>
             <td>
-                <button type="button" class="btn btn-primary btn-xs" onclick="verInformacion({{ $dato->id }})">
-                    <i class="fas fa-pencil-alt" title="Editar"></i>&nbsp; Editar
+                @if($dato->email)
+                    {{ $dato->email }}
+                @else
+                    <span class="text-muted small" title="Sin correo no puede recuperar su contraseña">Sin correo</span>
+                @endif
+            </td>
+            <td data-search="{{ $rol }}">
+                @if($rol)
+                    <span class="badge badge-pill conteo capital"><i class="fas fa-user-shield mr-1"></i>{{ $rol }}</span>
+                @else
+                    <span class="text-muted small">Sin rol</span>
+                @endif
+            </td>
+            <td class="text-nowrap">
+                <button type="button" class="btn btn-primary btn-tabla" onclick="verInformacion({{ $dato->id }})" title="Editar usuario">
+                    <i class="fas fa-pencil-alt mr-1"></i> Editar
                 </button>
+                @if($dato->esActual)
+                    <span class="btn btn-light btn-tabla bloqueado" title="Es su propia cuenta, no puede eliminarla">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                @elseif($dato->registros > 0)
+                    <span class="btn btn-light btn-tabla bloqueado"
+                          title="Tiene {{ $dato->registros }} {{ $dato->registros === 1 ? 'registro' : 'registros' }} en el sistema, no se puede eliminar">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                @else
+                    <button type="button" class="btn btn-danger btn-tabla" onclick="modalBorrar({{ $dato->id }}, @js($dato->nombre))" title="Eliminar usuario">
+                        <i class="fas fa-trash-alt mr-1"></i> Eliminar
+                    </button>
+                @endif
             </td>
         </tr>
     @endforeach
     </tbody>
 </table>
-
-<script>
-    // Evitar registrar el filtro múltiples veces si la tabla se recarga
-    if (!window._filtroUsuariosRegistrado) {
-        window._filtroUsuariosRegistrado = true;
-
-        $.fn.dataTable.ext.search.push(function(settings, data) {
-            if (settings.nTable.id !== 'tabla') return true;
-
-            var nombre = $('#filtro-nombre').val().toLowerCase().trim();
-            var rol    = $('#filtro-rol').val().toLowerCase().trim();
-            var unidad = $('#filtro-unidad').val().toLowerCase().trim();
-
-            var colNombre = data[0].toLowerCase();
-            var colRol    = data[1].toLowerCase();
-            var colUnidad = data[3].toLowerCase();
-
-            if (nombre && !colNombre.includes(nombre)) return false;
-            if (rol    && !colRol.includes(rol))       return false;
-            if (unidad && !colUnidad.includes(unidad)) return false;
-
-            return true;
-        });
-    }
-
-    // Redibujar tabla al cambiar filtros
-    $(document).off('keyup', '#filtro-nombre').on('keyup', '#filtro-nombre', function() {
-        $('#tabla').DataTable().draw();
-    });
-
-    $(document).off('change', '#filtro-rol, #filtro-unidad').on('change', '#filtro-rol, #filtro-unidad', function() {
-        $('#tabla').DataTable().draw();
-    });
-
-    // Limpiar filtros
-    $(document).off('click', '#btn-limpiar-filtros').on('click', '#btn-limpiar-filtros', function() {
-        $('#filtro-nombre').val('');
-        $('#filtro-rol').val('');
-        $('#filtro-unidad').val('');
-        $('#tabla').DataTable().draw();
-    });
-</script>

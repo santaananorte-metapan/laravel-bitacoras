@@ -1,90 +1,68 @@
-<table id="tabla" class="table table-bordered table-striped">
+@php
+    $pendientes = $arrayBitacoraIncidencias->where('estado', 0)->count();
+    $enProceso = $arrayBitacoraIncidencias->where('estado', 1)->count();
+    $colorNivel = [1 => 'nivel-1', 2 => 'nivel-2', 3 => 'nivel-3'];
+@endphp
+
+<table id="tabla" class="table table-bordered table-striped tabla-admin tabla-tickets mb-0"
+       data-pendientes="{{ $pendientes }}" data-enproceso="{{ $enProceso }}">
     <thead>
     <tr>
-        <th  style="width: 12%">Fecha</th>
-        <th  style="width: 12%">Unidad</th>
-        <th  style="width: 5%">Estado</th>
-        <th  style="width: 12%">Tipo Incidente</th>
-        <th  style="width: 12%">Sistema Afectado</th>
-        <th  style="width: 12%">Nivel</th>
-        <th  style="width: 12%">Medida Correctiva</th>
-        <th  style="width: 12%">Observaciones</th>
-        <th  style="width: 8%">Opciones</th>
+        <th style="width: 70px">Ticket</th>
+        <th style="width: 140px">Recibido</th>
+        <th style="width: 180px">Unidad</th>
+        <th style="min-width: 280px">Problema</th>
+        <th style="width: 100px">Nivel</th>
+        <th style="width: 130px">Estado</th>
+        <th style="width: 170px">Opciones</th>
     </tr>
     </thead>
     <tbody>
     @foreach($arrayBitacoraIncidencias as $dato)
         <tr>
-            {{-- Usa timestamp para ordenar sin ambigüedad --}}
-            <td data-order="{{ strtotime($dato->fecha) }}">
-                {{ $dato->fechaFormat }}
+            <td data-order="{{ $dato->id }}"><span class="numero-ticket">#{{ $dato->id }}</span></td>
+            <td data-order="{{ $dato->ordenFecha }}">
+                <div>{{ $dato->fechaFormat }}</div>
+                <div class="text-muted small">{{ $dato->haceCuanto }}</div>
             </td>
             <td>
-                {{ $dato->nombreUnidad }}
+                <div class="font-weight-bold">{{ $dato->nombreUnidad ?: 'Sin unidad' }}</div>
             </td>
             <td>
-                @php
-                    $badges = [
-                        0 => ['color' => 'warning',  'label' => 'Pendiente'],
-                        1 => ['color' => 'primary',  'label' => 'En Proceso'],
-                        2 => ['color' => 'success',  'label' => 'Completado'],
-                    ];
-                    $badge = $badges[$dato->estado] ?? ['color' => 'secondary', 'label' => 'Desconocido'];
-                @endphp
-                <span class="badge bg-{{ $badge['color'] }}">{{ $badge['label'] }}</span>
+                <div class="texto-problema">{{ $dato->tipo_incidente }}</div>
+                @if($dato->sistema_afectado)
+                    <div class="text-muted small mt-1"><i class="fas fa-desktop mr-1"></i>{{ $dato->sistema_afectado }}</div>
+                @endif
+                @if($dato->urlDocumento)
+                    <a href="{{ $dato->urlDocumento }}" target="_blank" rel="noopener" class="adjunto small">
+                        <i class="fas fa-paperclip mr-1"></i>Ver adjunto
+                    </a>
+                @endif
             </td>
-            <td>
-                {{ $dato->tipo_incidente }}
+            <td data-order="{{ $dato->nivel }}">
+                <span class="badge badge-pill nivel {{ $colorNivel[$dato->nivel] ?? '' }}">{{ $dato->nivelFormat ?: 'Sin nivel' }}</span>
             </td>
-            <td>
-                {{ $dato->sistema_afectado }}
-            </td>
-            <td>
-                @switch($dato->nivel)
-                    @case(1)
-                        <span class="badge bg-success">Ordinarios</span>
-                        @break
-
-                    @case(2)
-                        <span class="badge bg-warning text-dark">Relevantes</span>
-                        @break
-
-                    @case(3)
-                        <span class="badge bg-danger">Críticos</span>
-                        @break
-
-                    @default
-                        <span class="badge bg-secondary">Desconocido</span>
-                @endswitch
-            </td>
-
-            <td>
-                {{ $dato->medida_correctivas }}
-            </td>
-            <td>
-                {{ $dato->observaciones }}
-            </td>
-
-            <td>
-                <button type="button"
-                        class="btn btn-info btn-xs"
-                        onclick="informacion({{ $dato->id }})">
-                    <i class="fas fa-edit" title="Editar"></i>&nbsp; Editar
-                </button>
-
+            <td data-search="{{ $dato->estado == 0 ? 'pendiente' : 'en proceso' }}">
                 @if($dato->estado == 0)
-                    <button type="button"
-                            style="margin: 3px"
-                            class="btn btn-success btn-xs"
-                            onclick="infoEstadoEnProceso({{ $dato->id }})">
-                        <i class="fas fa-edit" title="En Proceso"></i>&nbsp; En Proceso
+                    <span class="badge badge-pill estado estado-pendiente"><i class="fas fa-hourglass-half mr-1"></i>Pendiente</span>
+                @else
+                    <span class="badge badge-pill estado estado-proceso"><i class="fas fa-cog mr-1"></i>En proceso</span>
+                    @if($dato->nombreEnProceso)
+                        <div class="text-muted small mt-1" title="Lo atiende">{{ $dato->nombreEnProceso }}</div>
+                    @endif
+                @endif
+            </td>
+            <td class="text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-tabla" onclick="informacion({{ $dato->id }})" title="Ver y completar la información">
+                    <i class="fas fa-pencil-alt mr-1"></i> Editar
+                </button>
+                @if($dato->estado == 0)
+                    <button type="button" class="btn btn-primary btn-tabla" onclick="cambiarEstado({{ $dato->id }}, 1)" title="Marcar que usted lo atiende">
+                        <i class="fas fa-hand-paper mr-1"></i> Tomar
                     </button>
-                @elseif($dato->estado == 1)
-                    <button type="button"
-                            style="margin: 3px"
-                            class="btn btn-danger btn-xs"
-                            onclick="infoEstadoEnCompletado({{ $dato->id }})">
-                        <i class="fas fa-edit" title="Completado"></i>&nbsp; Completado
+                @else
+                    <button type="button" class="btn btn-success btn-tabla" onclick="cambiarEstado({{ $dato->id }}, 2)" title="Marcar como resuelto">
+                        <i class="fas fa-check mr-1"></i> Completar
                     </button>
                 @endif
             </td>

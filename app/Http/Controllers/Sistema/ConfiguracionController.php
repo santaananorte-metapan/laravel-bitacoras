@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Sistema;
 use App\Http\Controllers\Controller;
 use App\Models\Unidad;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 
 class ConfiguracionController extends Controller
 {
@@ -21,76 +19,100 @@ class ConfiguracionController extends Controller
         return view('backend.admin.configuracion.unidad.vistaunidad');
     }
 
+    /** Listado con cuántos tickets y soportes tiene cada unidad. */
     public function tablaUnidad()
     {
-        $arrayUnidades = Unidad::orderBy('nombre', 'ASC')->get();
+        $arrayUnidades = Unidad::query()
+            ->select('unidad.id', 'unidad.nombre')
+            ->selectSub(DB::table('bitacoras_incidencias')->whereColumn('id_unidad', 'unidad.id')->selectRaw('count(*)'), 'tickets')
+            ->selectSub(DB::table('bitacoras_soporte')->whereColumn('id_unidad', 'unidad.id')->selectRaw('count(*)'), 'soportes')
+            ->orderBy('nombre')
+            ->get();
+
         return view('backend.admin.configuracion.unidad.tablaunidad', compact('arrayUnidades'));
     }
 
+    /** Nombre limpio y en mayúsculas, como el resto de unidades. */
+    private function nombreUnidad(Request $request): string
+    {
+        return mb_strtoupper(preg_replace('/\s+/u', ' ', trim((string) $request->nombre)), 'UTF-8');
+    }
+
+    private function nombreRepetido(string $nombre, $ignorarId = null): bool
+    {
+        return Unidad::whereRaw('UPPER(nombre) = ?', [$nombre])
+            ->when($ignorarId, fn ($q) => $q->where('id', '!=', $ignorarId))
+            ->exists();
+    }
 
     public function nuevoUnidad(Request $request)
     {
-        $regla = array(
-            'nombre' => 'required'
-        );
+        $nombre = $this->nombreUnidad($request);
 
-        $validar = Validator::make($request->all(), $regla);
-
-        if ($validar->fails()) {
+        if ($nombre === '' || mb_strlen($nombre) > 100) {
             return ['success' => 0];
         }
-        DB::beginTransaction();
+        if ($this->nombreRepetido($nombre)) {
+            return ['success' => 2];
+        }
 
         try {
             $dato = new Unidad();
-            $dato->nombre = $request->nombre;
+            $dato->nombre = $nombre;
             $dato->save();
 
-            DB::commit();
             return ['success' => 1];
         } catch (\Throwable $e) {
-            Log::info('error ' . $e);
-            DB::rollback();
+            Log::error('nueva unidad: ' . $e->getMessage());
             return ['success' => 99];
         }
     }
 
     public function informacionUnidad(Request $request)
     {
-        $regla = array(
-            'id' => 'required'
-        );
+        $info = Unidad::where('id', $request->id)->first();
 
-        $validar = Validator::make($request->all(), $regla);
-
-        if ($validar->fails()) {
+        if (!$info) {
             return ['success' => 0];
         }
-
-        $info = Unidad::where('id', $request->id)->first();
 
         return ['success' => 1, 'info' => $info];
     }
 
     public function actualizarUnidad(Request $request)
     {
-        $regla = array(
-            'id' => 'required',
-            'nombre' => 'required'
-        );
+        $nombre = $this->nombreUnidad($request);
 
-        $validar = Validator::make($request->all(), $regla);
-
-        if ($validar->fails()) {
+        if (!$request->id || $nombre === '' || mb_strlen($nombre) > 100) {
             return ['success' => 0];
         }
+        if ($this->nombreRepetido($nombre, $request->id)) {
+            return ['success' => 2];
+        }
 
-        Unidad::where('id', $request->id)->update([
-            'nombre' => $request->nombre
-        ]);
+        Unidad::where('id', $request->id)->update(['nombre' => $nombre]);
 
         return ['success' => 1];
     }
 
+    /** Solo se borra una unidad que no tiene tickets ni soportes. */
+    public function borrarUnidad(Request $request)
+    {
+        $unidad = Unidad::where('id', $request->id)->first();
 
+        if (!$unidad) {
+            return ['success' => 0];
+        }
+
+        $enUso = DB::table('bitacoras_incidencias')->where('id_unidad', $unidad->id)->exists()
+            || DB::table('bitacoras_soporte')->where('id_unidad', $unidad->id)->exists();
+
+        if ($enUso) {
+            return ['success' => 2];
+        }
+
+        $unidad->delete();
+
+        return ['success' => 1];
+    }
 }

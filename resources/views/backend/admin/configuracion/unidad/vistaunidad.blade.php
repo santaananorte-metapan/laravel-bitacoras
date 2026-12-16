@@ -3,9 +3,19 @@
 @section('title', 'Unidades')
 
 @section('content_header')
-    <h1>Unidades</h1>
+    <div class="d-flex flex-wrap align-items-center justify-content-between encabezado-admin">
+        <div>
+            <h1 class="m-0">Unidades</h1>
+            <p class="text-muted mb-0">Son las opciones que la gente elige al crear un ticket de soporte.</p>
+        </div>
+        <div class="mt-2 mt-md-0">
+            <button type="button" onclick="modalUnidad()" class="btn btn-primary">
+                <i class="fas fa-plus mr-1"></i> Nueva unidad
+            </button>
+        </div>
+    </div>
 @stop
-{{-- Activa plugins que necesitas --}}
+
 @section('plugins.Datatables', true)
 @section('plugins.DatatablesPlugins', true)
 @section('plugins.Sweetalert2', true)
@@ -14,339 +24,223 @@
 
 @section('content_top_nav_right')
     <link href="{{ asset('css/toastr.min.css') }}" type="text/css" rel="stylesheet"/>
-    <link href="{{ asset('css/select2.min.css') }}" type="text/css" rel="stylesheet">
-    <link href="{{ asset('css/select2-bootstrap-5-theme.min.css') }}" type="text/css" rel="stylesheet">
 
-
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre }}</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 @endsection
 
+@section('css')
+    <link href="{{ asset('css/tablas-admin.css') }}?v={{ filemtime(public_path('css/tablas-admin.css')) }}" rel="stylesheet">
+@stop
+
 @section('content')
-
-    <section class="content-header">
-        <div class="row mb-2">
-            <div class="col-sm-6">
-                <button type="button"
-                        onclick="modalAgregar()"
-                        class="btn btn-primary btn-sm">
-                    <i class="fas fa-pencil-alt"></i>
-                    Nueva Unidad
-                </button>
-            </div>
-
-            <div class="col-sm-6">
-                <ol class="breadcrumb float-sm-right">
-                    <li class="breadcrumb-item">Unidad</li>
-                    <li class="breadcrumb-item active">Listado de Unidades</li>
-                </ol>
-            </div>
-        </div>
-    </section>
-
     <section class="content">
         <div class="container-fluid">
-            <div class="card card-blue">
-                <div class="card-header">
-                    <h3 class="card-title">Listado</h3>
+            <div class="card tarjeta-admin">
+                <div class="card-header d-flex align-items-center">
+                    <h3 class="card-title mb-0">Lista de unidades</h3>
+                    <span class="badge badge-pill badge-primary ml-2" id="total-unidades"></span>
                 </div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div id="tablaDatatable">
-                            </div>
-                        </div>
+                    <div id="tablaDatatable">
+                        <div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <div class="modal fade" id="modalAgregar">
-        <div class="modal-dialog ">
+    {{-- Un solo modal para crear y editar --}}
+    <div class="modal fade" id="modalUnidad" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title">Nueva Unidad</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <form id="formulario-nuevo">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-12">
-
-                                    <div class="form-group">
-                                        <label>Unidad</label>
-                                        <input type="text" maxlength="100" class="form-control" id="unidad-nuevo"
-                                               autocomplete="off">
-                                    </div>
-
-                                </div>
-                            </div>
+                <form id="formulario-unidad" onsubmit="event.preventDefault(); guardar();" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="titulo-modal">Nueva unidad</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="id-unidad">
+                        <div class="form-group mb-0">
+                            <label for="nombre-unidad">Nombre de la unidad</label>
+                            <input type="text" maxlength="100" class="form-control" id="nombre-unidad"
+                                   autocomplete="off" placeholder="Ejemplo: TESORERIA" style="text-transform: uppercase">
+                            <small class="form-text text-muted">Se guarda en mayúsculas.</small>
                         </div>
-                    </form>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                    <button type="button"
-                            class="btn btn-success btn-sm" onclick="nuevo()">Guardar
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- modal editar -->
-    <div class="modal fade" id="modalEditar">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title">Editar Unidad</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <form id="formulario-editar">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-12">
-
-                                    <div class="form-group">
-                                        <input type="hidden" id="id-editar">
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label>Unidad</label>
-                                        <input type="text" maxlength="100" class="form-control" id="unidad-editar"
-                                               autocomplete="off">
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                    <button type="button"
-                            class="btn btn-success btn-sm" onclick="editar()">Actualizar
-                    </button>
-                </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 @stop
 
-
-
 @section('js')
     <script src="{{ asset('js/toastr.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/axios.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/alertaPersonalizada.js') }}"></script>
-    <script src="{{ asset('js/select2.min.js') }}" type="text/javascript"></script>
     <script>
-        $(function () {
-            const ruta = "{{ url('/admin/unidad/tabla') }}";
+        const RUTA_TABLA = "{{ url('/admin/unidad/tabla') }}";
+        let guardando = false;
 
-            function initDataTable() {
-                // Si ya hay instancia, destrúyela antes de re-crear
+        function recargar() {
+            $('#tablaDatatable').load(RUTA_TABLA, function () {
                 if ($.fn.DataTable.isDataTable('#tabla')) {
                     $('#tabla').DataTable().destroy();
                 }
 
-                // Inicializa
                 $('#tabla').DataTable({
                     paging: true,
                     lengthChange: true,
                     searching: true,
                     ordering: true,
+                    order: [[0, 'asc']],
                     info: true,
                     autoWidth: false,
                     responsive: true,
-                    pagingType: "full_numbers",
-                    lengthMenu: [[100, 150, -1], [100, 150, "Todo"]],
+                    pagingType: 'full_numbers',
+                    columnDefs: [{ targets: 2, orderable: false, searchable: false }],
+                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Todo']],
+                    pageLength: 25,
                     language: {
-                        sProcessing: "Procesando...",
-                        sLengthMenu: "Mostrar _MENU_ registros",
-                        sZeroRecords: "No se encontraron resultados",
-                        sEmptyTable: "Ningún dato disponible en esta tabla",
-                        sInfo: "Mostrando _START_ a _END_ de _TOTAL_ registros",
-                        sInfoEmpty: "Mostrando 0 a 0 de 0 registros",
-                        sInfoFiltered: "(filtrado de _MAX_ registros)",
-                        sSearch: "Buscar:",
-                        oPaginate: {sFirst: "Primero", sLast: "Último", sNext: "Siguiente", sPrevious: "Anterior"},
-                        oAria: {sSortAscending: ": Orden ascendente", sSortDescending: ": Orden descendente"}
+                        sLengthMenu: 'Mostrar _MENU_ registros',
+                        sZeroRecords: 'No se encontró ninguna unidad',
+                        sEmptyTable: 'Todavía no hay unidades',
+                        sInfo: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
+                        sInfoEmpty: 'Mostrando 0 a 0 de 0 registros',
+                        sInfoFiltered: '(filtrado de _MAX_)',
+                        sSearch: 'Buscar:',
+                        oPaginate: { sFirst: 'Primero', sLast: 'Último', sNext: 'Siguiente', sPrevious: 'Anterior' }
                     },
                     dom:
-                        "<'row align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
-                        "tr" +
+                        "<'row align-items-center mb-2'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
+                        "<'table-responsive'tr>" +
                         "<'row align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>"
                 });
 
-                // Estilitos
                 $('#tabla_length select').addClass('form-control form-control-sm');
-                $('#tabla_filter input').addClass('form-control form-control-sm').css('display', 'inline-block');
-            }
+                $('#tabla_filter input').addClass('form-control form-control-sm').attr('placeholder', 'Nombre de la unidad');
+                $('#total-unidades').text($('#tabla').data('total'));
+            });
+        }
 
-            function cargarTabla() {
-                $('#tablaDatatable').load(ruta, function () {
-                    // AQUI debe existir exactamente un <table id="tabla"> en la parcial
-                    initDataTable();
-                });
-            }
+        $(function () {
+            recargar();
 
-            // Primera carga
-            cargarTabla();
+            $('#modalUnidad').on('shown.bs.modal', function () {
+                $('#nombre-unidad').trigger('focus').select();
+            });
 
-            // Exponer recarga para tus flujos (crear/editar)
-            window.recargar = function () {
-                cargarTabla();
-            };
+            $('#nombre-unidad').on('input', function () { $(this).removeClass('is-invalid'); });
         });
-    </script>
 
-
-    <script>
-
-        function recargar() {
-            var ruta = "{{ url('/admin/unidad/tabla') }}";
-            $('#tablaDatatable').load(ruta);
+        function abrirModal(titulo, id, nombre) {
+            $('#titulo-modal').text(titulo);
+            $('#id-unidad').val(id);
+            $('#nombre-unidad').val(nombre).removeClass('is-invalid');
+            $('#modalUnidad').modal('show');
         }
 
-        function modalAgregar() {
-            document.getElementById("formulario-nuevo").reset();
-
-            $('#modalAgregar').modal('show');
-        }
-
-        function nuevo() {
-            var nombre = document.getElementById('unidad-nuevo').value;
-
-            if (nombre === '') {
-                toastr.error('Nombre es requerido');
-                return;
-            }
-
-            openLoading();
-            var formData = new FormData();
-            formData.append('nombre', nombre);
-
-            axios.post('/admin/unidad/nuevo', formData, {})
-                .then((response) => {
-                    closeLoading();
-                    if (response.data.success === 1) {
-                        toastr.success('Registrado correctamente');
-                        $('#modalAgregar').modal('hide');
-                        recargar();
-                    } else {
-                        toastr.error('Error al registrar');
-                    }
-                })
-                .catch((error) => {
-                    toastr.error('Error al registrar');
-                    closeLoading();
-                });
+        function modalUnidad() {
+            abrirModal('Nueva unidad', '', '');
         }
 
         function informacion(id) {
             openLoading();
-            document.getElementById("formulario-editar").reset();
-
-            axios.post('/admin/unidad/informacion', {
-                'id': id
-            })
-                .then((response) => {
+            axios.post('/admin/unidad/informacion', { id: id })
+                .then(function (r) {
                     closeLoading();
-                    if (response.data.success === 1) {
-                        $('#modalEditar').modal('show');
-                        $('#id-editar').val(id);
-                        $('#unidad-editar').val(response.data.info.nombre);
-
+                    if (r.data.success === 1) {
+                        abrirModal('Editar unidad', id, r.data.info.nombre);
                     } else {
-                        toastr.error('Información no encontrada');
+                        toastr.error('Unidad no encontrada');
                     }
                 })
-                .catch((error) => {
+                .catch(function () {
                     closeLoading();
-                    toastr.error('Información no encontrada');
+                    toastr.error('Unidad no encontrada');
                 });
         }
 
-        function editar() {
-            var id = document.getElementById('id-editar').value;
-            var nombre = document.getElementById('unidad-editar').value;
+        function guardar() {
+            if (guardando) return;
+
+            const id = $('#id-unidad').val();
+            const nombre = $('#nombre-unidad').val().trim();
 
             if (nombre === '') {
-                toastr.error('Nombre es requerido');
+                $('#nombre-unidad').addClass('is-invalid').trigger('focus');
+                toastr.error('Escriba el nombre de la unidad');
                 return;
             }
 
-            openLoading();
-            var formData = new FormData();
-            formData.append('id', id);
-            formData.append('nombre', nombre);
+            const datos = new FormData();
+            datos.append('nombre', nombre);
+            if (id) datos.append('id', id);
 
-            axios.post('/admin/unidad/editar', formData, {})
-                .then((response) => {
-                    closeLoading();
+            guardando = true;
+            const boton = $('#btn-guardar').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Guardando...');
 
-                    if (response.data.success === 1) {
-                        toastr.success('Actualizado correctamente');
-                        $('#modalEditar').modal('hide');
+            axios.post(id ? '/admin/unidad/editar' : '/admin/unidad/nuevo', datos)
+                .then(function (r) {
+                    if (r.data.success === 1) {
+                        toastr.success(id ? 'Unidad actualizada' : 'Unidad registrada');
+                        $('#modalUnidad').modal('hide');
                         recargar();
+                    } else if (r.data.success === 2) {
+                        $('#nombre-unidad').addClass('is-invalid').trigger('focus');
+                        toastr.error('Ya existe una unidad con ese nombre');
                     } else {
-                        toastr.error('Error al actualizar');
+                        toastr.error('No se pudo guardar la unidad');
                     }
                 })
-                .catch((error) => {
-                    toastr.error('Error al actualizar');
-                    closeLoading();
+                .catch(function () {
+                    toastr.error('No se pudo guardar la unidad');
+                })
+                .finally(function () {
+                    guardando = false;
+                    boton.prop('disabled', false).text('Guardar');
                 });
         }
+
+        function borrar(id, nombre) {
+            Swal.fire({
+                title: '¿Eliminar unidad?',
+                html: 'Se eliminará <b>' + $('<div>').text(nombre).html() + '</b>.<br>Esta acción no se puede deshacer.',
+                type: 'warning',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                reverseButtons: true,
+                showLoaderOnConfirm: true,
+                allowOutsideClick: function () { return !Swal.isLoading(); },
+                preConfirm: function () {
+                    return axios.post('/admin/unidad/borrar', { id: id })
+                        .then(function (r) { return r.data; })
+                        .catch(function () { Swal.showValidationMessage('No se pudo eliminar. Intente de nuevo.'); });
+                }
+            }).then(function (res) {
+                if (!res.value) return;
+                if (res.value.success === 1) {
+                    toastr.success('Unidad eliminada');
+                } else if (res.value.success === 2) {
+                    toastr.error('La unidad tiene tickets o soportes, no se puede eliminar');
+                } else {
+                    toastr.error('No se pudo eliminar la unidad');
+                }
+                recargar();
+            });
+        }
     </script>
-
-
-
 @endsection
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

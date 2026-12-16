@@ -1,0 +1,215 @@
+@extends('frontend.login.layout')
+
+@section('titulo', 'Crear ticket de soporte')
+
+@section('clase_wrap', 'ancho')
+
+@section('contenido')
+    <div id="paso-formulario">
+        <h1>Crear ticket de soporte</h1>
+        <p class="hint">Cuéntenos qué problema tiene y lo atenderemos lo antes posible.</p>
+
+        <form id="form-ticket" onsubmit="event.preventDefault(); enviarTicket();" novalidate>
+            <div class="field">
+                <label for="unidad">Unidad<span class="req">*</span></label>
+                <select class="input" id="unidad" name="unidad">
+                    <option value="">Seleccione su unidad</option>
+                    @foreach($unidades as $unidad)
+                        <option value="{{ $unidad->id }}">{{ $unidad->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="problema">
+                    Describa el problema<span class="req">*</span>
+                    <span class="contador"><span id="contador">0</span>/2000</span>
+                </label>
+                <textarea class="input" id="problema" name="problema" maxlength="2000" placeholder="Ejemplo: la impresora de la oficina no imprime y muestra una luz roja."></textarea>
+            </div>
+
+            <div class="field">
+                <label for="documento">Foto o documento<span class="opcional">Opcional</span></label>
+                <div class="zona-archivo">
+                    <input type="file" id="documento" name="documento" accept=".png,.jpg,.jpeg,.pdf" onchange="elegirArchivo(this)">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    Toque aquí para adjuntar una captura o foto del problema
+                    <small>PNG, JPG o PDF · máximo 5 MB</small>
+                </div>
+                <div class="archivo-elegido" id="archivo-elegido">
+                    <i class="fas fa-paperclip"></i>
+                    <span id="archivo-nombre"></span>
+                    <button type="button" onclick="quitarArchivo()" aria-label="Quitar archivo"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            {{-- Campo trampa contra bots: no se muestra --}}
+            <div class="campo-trampa" aria-hidden="true">
+                <label for="sitio_web">No llenar</label>
+                <input type="text" id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off">
+            </div>
+
+            <button type="submit" class="btn-login" id="btn-enviar">
+                <i class="fas fa-paper-plane"></i> Enviar ticket
+            </button>
+        </form>
+    </div>
+
+    <div id="paso-enviado" class="ticket-enviado" style="display:none">
+        <div class="icono-ok"><i class="fas fa-check"></i></div>
+        <h1>Ticket enviado</h1>
+        <p class="hint" style="margin-bottom:8px">El personal de soporte ya fue notificado.</p>
+        <div class="numero" id="numero-ticket"></div>
+        <button type="button" class="btn-login btn-secundario" onclick="nuevoTicket()">
+            <i class="fas fa-plus"></i> Crear otro ticket
+        </button>
+    </div>
+@endsection
+
+@section('enlace')
+    <a href="{{ route('login.admin') }}"><i class="fas fa-user-lock"></i> Personal de soporte: iniciar sesión</a>
+@endsection
+
+@push('css')
+<link href="{{ asset('css/select2.min.css') }}" rel="stylesheet">
+<style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 46px; border: 1px solid #d1d5db; border-radius: 8px;
+        display: flex; align-items: center; outline: none;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-left: 14px; padding-right: 36px; font-size: 15px; color: #111827; line-height: 46px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__placeholder { color: #111827; }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 44px; right: 8px; }
+    .select2-container--default.select2-container--open .select2-selection--single,
+    .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #4f5bff; box-shadow: 0 0 0 3px rgba(79, 91, 255, .18);
+    }
+    .select2-dropdown { border-color: #4f5bff; border-radius: 8px; overflow: hidden; font-family: inherit; }
+    .select2-search--dropdown .select2-search__field {
+        height: 38px; padding: 0 10px; border: 1px solid #d1d5db !important; border-radius: 6px; font: inherit; outline: none;
+    }
+    .select2-results__option { padding: 9px 14px; font-size: 15px; }
+    .select2-container--default .select2-results__option--highlighted[aria-selected],
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: #4f5bff; }
+    #unidad.is-invalid + .select2-container .select2-selection--single { border-color: #e11d48; }
+</style>
+@endpush
+
+@push('js')
+<script src="{{ asset('js/select2.min.js') }}"></script>
+<script>
+    const TAMANO_MAXIMO = 5 * 1024 * 1024;
+    const TIPOS = ['image/jpeg', 'image/png', 'application/pdf'];
+
+    // La unidad elegida se recuerda en este navegador para la próxima vez
+    $(function () {
+        var guardada = localStorage.getItem('ticket_unidad');
+        if (guardada && $('#unidad option[value="' + guardada + '"]').length) {
+            $('#unidad').val(guardada);
+        }
+
+        $('#unidad').select2({
+            placeholder: 'Seleccione su unidad',
+            language: {
+                noResults: function () { return 'No se encontró la unidad'; },
+                searching: function () { return 'Buscando...'; }
+            }
+        }).on('select2:open', function () {
+            var campo = document.querySelector('.select2-container--open .select2-search__field');
+            if (campo) { campo.placeholder = 'Buscar unidad...'; campo.focus(); }
+        });
+
+        $('#problema').on('input', function () { $('#contador').text(this.value.length); });
+        $('#unidad, #problema').on('input change', function () { $(this).removeClass('is-invalid'); });
+    });
+
+    function elegirArchivo(input) {
+        var archivo = input.files[0];
+        if (!archivo) return;
+        if (TIPOS.indexOf(archivo.type) === -1) {
+            toastr.error('Formatos permitidos: .png .jpg .jpeg .pdf');
+            quitarArchivo();
+            return;
+        }
+        if (archivo.size > TAMANO_MAXIMO) {
+            toastr.error('El archivo no debe superar los 5 MB');
+            quitarArchivo();
+            return;
+        }
+        $('#archivo-nombre').text(archivo.name);
+        $('#archivo-elegido').addClass('visible');
+    }
+
+    function quitarArchivo() {
+        $('#documento').val('');
+        $('#archivo-elegido').removeClass('visible');
+    }
+
+    function marcar(id, mensaje) {
+        var campo = $('#' + id).addClass('is-invalid');
+        if (id === 'unidad') campo.select2('open'); else campo.trigger('focus');
+        toastr.error(mensaje);
+    }
+
+    function enviarTicket() {
+        var unidad = $('#unidad').val();
+        var problema = $('#problema').val().trim();
+
+        if (!unidad) return marcar('unidad', 'Seleccione su unidad');
+        if (!problema) return marcar('problema', 'Describa el problema');
+
+        var datos = new FormData();
+        datos.append('unidad', unidad);
+        datos.append('problema', problema);
+        datos.append('sitio_web', $('#sitio_web').val());
+        var archivo = document.getElementById('documento').files[0];
+        if (archivo) datos.append('documento', archivo);
+
+        var boton = $('#btn-enviar');
+        boton.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Enviando...');
+
+        axios.post('{{ route('ticket.publico.guardar') }}', datos, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) {
+                if (r.data.success === 1) {
+                    localStorage.setItem('ticket_unidad', unidad);
+                    $('#numero-ticket').text('Ticket #' + r.data.numero);
+                    $('#paso-formulario').hide();
+                    $('#paso-enviado').show();
+                    $('.enlace-pie').hide();
+                } else {
+                    toastr.error('No se pudo enviar el ticket. Intente de nuevo.');
+                }
+            })
+            .catch(function (e) {
+                var r = e.response;
+                if (r && r.status === 422 && r.data.errors) {
+                    var campo = Object.keys(r.data.errors)[0];
+                    marcar(campo, r.data.errors[campo][0]);
+                } else if (r && r.status === 429) {
+                    toastr.error('Envió varios tickets seguidos. Espere un minuto e intente de nuevo.');
+                } else if (r && r.status === 419) {
+                    toastr.error('La página expiró. Recárguela e intente de nuevo.');
+                } else {
+                    toastr.error('No se pudo enviar el ticket. Intente de nuevo.');
+                }
+            })
+            .finally(function () {
+                boton.prop('disabled', false).html('<i class="fas fa-paper-plane"></i> Enviar ticket');
+            });
+    }
+
+    function nuevoTicket() {
+        $('#problema').val('');
+        $('#contador').text('0');
+        quitarArchivo();
+        $('#paso-enviado').hide();
+        $('.enlace-pie').show();
+        $('#paso-formulario').show();
+        $('#problema').trigger('focus');
+    }
+</script>
+@endpush

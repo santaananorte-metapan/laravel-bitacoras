@@ -18,19 +18,23 @@ class Administrador extends Authenticatable
 
     protected $guard_name = 'admin';
 
-    public function unidad()
-    {
-        return $this->belongsTo(Unidad::class, 'id_unidad');
-    }
-
     protected $fillable = [
         'nombre',
         'usuario',
+        'email',
         'password',
         'activo',
-        'id_unidad',
         'onesignal_player_id',
     ];
 
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
+    /** Envía el correo propio para recuperar la contraseña. */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\RestablecerClave($token));
+    }
 }

@@ -13,26 +13,11 @@
 
 @section('content_top_nav_right')
 
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre ?? 'Usuario' }}</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-
-            <div class="dropdown-divider"></div>
-
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 
 @endsection

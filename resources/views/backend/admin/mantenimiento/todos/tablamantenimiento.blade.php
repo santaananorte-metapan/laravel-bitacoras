@@ -8,7 +8,7 @@
         <th style="width: 18%">Descripción</th>
         <th style="width: 10%">Próximo Mant.</th>
         <th style="width: 14%">Observaciones</th>
-        <th style="width: 8%">Opciones</th>
+        <th class="no-exportar" style="width: 8%">Opciones</th>
     </tr>
     </thead>
     <tbody>

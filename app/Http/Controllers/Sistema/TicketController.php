@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\AlertaTicketJob;
-use App\Mail\AlertaTicketMail;
 use App\Models\Administrador;
 use App\Models\BitacorasIncidencias;
 use App\Models\Unidad;
@@ -13,12 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use App\Jobs\EnviarNotificacion;
-use Illuminate\Support\Str;
-use OneSignal;
 
 class TicketController extends Controller
 {
@@ -26,163 +19,6 @@ class TicketController extends Controller
     public function __construct(){
         $this->middleware('auth');
     }
-
-
-    public function indexGenerarTicket()
-    {
-
-        return view('backend.admin.ticket.generar.indexgenerarticket');
-    }
-
-
-
-
-    // ENVIO DE CORREO Y NOTIFICACIONES PUSH EN BACKGROUND PARA ALERTAS
-
-
-    public function generarTicket(Request $request)
-    {
-        DB::beginTransaction();
-
-        try {
-            $userId      = auth()->id();
-            $infoUsuario = Administrador::with('unidad')->findOrFail($userId);
-            $nombreUnidad = $infoUsuario->unidad?->nombre ?? '';
-            $fechaActual  = Carbon::now('America/El_Salvador');
-
-            // ── Guardar el ticket (con o sin documento) ──────────────────────
-            $dato                  = new BitacorasIncidencias();
-            $dato->id_usuario      = $userId;
-            $dato->fecha_registro  = $fechaActual;
-            $dato->fecha           = $request->fecha;
-            $dato->tipo_incidente  = $request->tipo;
-            $dato->nivel           = 1;
-            $dato->estado          = 0;
-            $dato->documento       = null; // default sin archivo
-
-            /*if ($request->hasFile('documento')) {
-                \Log::info('Archivo recibido: ' . $request->file('documento')->getSize() . ' bytes');
-            } else {
-                \Log::info('No llegó archivo. MAX POST: ' . ini_get('post_max_size'));
-            }*/
-
-            // ── Documento es OPCIONAL ────────────────────────────────────────
-            if ($request->hasFile('documento') && $request->file('documento')->isValid()) {
-
-                $cadena       = Str::random(15);
-                $tiempo       = microtime();
-                $nombre       = str_replace(' ', '_', $cadena . $tiempo);
-                $extension    = strtolower('.' . $request->documento->getClientOriginalExtension());
-                $nomDocumento = $nombre . $extension;
-
-                //$t = microtime(true); // ✅ ANTES de guardar
-
-                Storage::disk('archivos')->putFileAs('', $request->file('documento'), $nomDocumento);
-
-                //\Log::info('Tiempo guardado archivo: ' . round(microtime(true) - $t, 2) . 's'); // ✅ DESPUÉS
-
-                $dato->documento = $nomDocumento;
-            }
-
-            $dato->save();
-
-            DB::commit();
-
-            // ── Notificaciones push ──────────────────────────────────────────
-            $tituloNoti  = "Ticket #" . $dato->id;
-            $mensajeNoti = $nombreUnidad;
-
-            $tokens = Administrador::whereNotNull('onesignal_player_id')
-                ->where('onesignal_player_id', '!=', '')
-                ->pluck('onesignal_player_id')
-                ->toArray();
-
-            if (!empty($tokens)) {
-                 dispatch(new EnviarNotificacion($tokens, $tituloNoti, $mensajeNoti));
-            }
-
-            return ['success' => 1];
-
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            Log::error('generarTicket error: ' . $e->getMessage(), ['exception' => $e]);
-            return ['success' => 99];
-        }
-    }
-
-
-    public function indexTicketPendiente()
-    {
-        return view('backend.admin.ticket.pendientes.vistapendienteticket');
-    }
-
-    public function tablaTicketPendiente()
-    {
-        $idusuario = Auth::id();
-
-        $arrayBitacoraIncidencias = BitacorasIncidencias::where('id_usuario', $idusuario)
-            ->whereIn('estado', [0,1]) // PENDIENTE Y EN PROCESO
-            ->orderBy('fecha', 'ASC')
-            ->get()
-            ->map(function ($item) {
-
-                // Crear campo formateado
-                $item->fechaRegistrado = Carbon::parse($item->fecha_registro)->format('d/m/Y h:i A');
-
-
-                // Crear campo formateado
-                $item->fechaFormat = Carbon::parse($item->fecha)->format('d/m/Y');
-
-                $fechaProximo = "";
-                if($item->proximo_mantenimiento != null){
-                    $fechaProximo = Carbon::parse($item->proximo_mantenimiento)->format('d/m/Y');
-                }
-                $item->fechaProximo = $fechaProximo;
-
-                $niveles = [
-                    1 => 'Ordinarios',
-                    2 => 'Relevantes',
-                    3 => 'Críticos',
-                ];
-
-                $item->nivelFormat = $niveles[$item->nivel] ?? '';
-
-                return $item;
-            });
-
-        return view('backend.admin.ticket.pendientes.tablapendienteticket', compact('arrayBitacoraIncidencias'));
-    }
-
-    public function solucionarIncidencia(Request $request)
-    {
-        $regla = array(
-            'id' => 'required',
-        );
-
-        $validar = Validator::make($request->all(), $regla);
-
-        if ($validar->fails()) {
-            return ['success' => 0];
-        }
-        DB::beginTransaction();
-
-        try {
-
-            $fechaActual = Carbon::now('America/El_Salvador');
-
-            BitacorasIncidencias::where('id', $request->id)->update([
-                'fecha_solucionado' => $fechaActual,
-            ]);
-
-            DB::commit();
-            return ['success' => 1];
-        } catch (\Throwable $e) {
-            Log::info('error ' . $e);
-            DB::rollback();
-            return ['success' => 99];
-        }
-    }
-
 
 
     public function indexTicketPendientePorRevisar()
@@ -193,35 +29,25 @@ class TicketController extends Controller
 
     public function tablaTicketPendientePorRevisar(Request $request)
     {
-        $arrayBitacoraIncidencias = BitacorasIncidencias::orderBy('fecha', 'ASC')
-            ->whereIn('estado', [0,1]) // PENDIENTE Y EN PROCESO
+        $unidades = Unidad::pluck('nombre', 'id');
+        $usuarios = Administrador::pluck('nombre', 'id');
+        $niveles = [1 => 'Ordinario', 2 => 'Relevante', 3 => 'Crítico'];
+
+        $arrayBitacoraIncidencias = BitacorasIncidencias::whereIn('estado', [0, 1]) // PENDIENTE Y EN PROCESO
+            ->orderBy('fecha_registro', 'ASC')
             ->get()
-            ->map(function ($item) {
+            ->map(function ($item) use ($unidades, $usuarios, $niveles) {
+                // la unidad viene en el ticket (los públicos no tienen usuario)
+                $item->nombreUnidad = $unidades[$item->id_unidad] ?? '';
+                $item->nombreEnProceso = $usuarios[$item->id_usuario_enproceso] ?? '';
 
-                $infoAdmin = Administrador::where('id', $item->id_usuario)->first();
-
-                $nombreUnidad = "";
-                if($infoUnidad = Unidad::where('id', $infoAdmin->id_unidad)->first()){
-                    $nombreUnidad = $infoUnidad->nombre;
-                }
-                $item->nombreUnidad = $nombreUnidad;
-
-                // Crear campo formateado
-                $item->fechaFormat = Carbon::parse($item->fecha)->format('d/m/Y');
-
-                $fechaProximo = "";
-                if($item->proximo_mantenimiento != null){
-                    $fechaProximo = Carbon::parse($item->proximo_mantenimiento)->format('d/m/Y');
-                }
-                $item->fechaProximo = $fechaProximo;
-
-                $niveles = [
-                    1 => 'Ordinarios',
-                    2 => 'Relevantes',
-                    3 => 'Críticos',
-                ];
+                $registro = Carbon::parse($item->fecha_registro ?? $item->fecha, 'America/El_Salvador');
+                $item->fechaFormat = $registro->format('d/m/Y h:i A');
+                $item->haceCuanto = $registro->locale('es')->diffForHumans();
+                $item->ordenFecha = $registro->timestamp;
 
                 $item->nivelFormat = $niveles[$item->nivel] ?? '';
+                $item->urlDocumento = $item->documento ? asset('storage/archivos/' . $item->documento) : null;
 
                 return $item;
             });
@@ -233,8 +59,13 @@ class TicketController extends Controller
     public function revisadoTicketCompletado(Request $request)
     {
         $regla = array(
-            'id' => 'required',
-            'fecha' => 'required',
+            'id' => 'required|exists:bitacoras_incidencias,id',
+            'fecha' => 'required|date',
+            'nivel' => 'required|in:1,2,3',
+            'tipo' => 'nullable|string|max:3000',
+            'sistema' => 'nullable|string|max:3000',
+            'medida' => 'nullable|string|max:3000',
+            'observacion' => 'nullable|string|max:3000',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -269,7 +100,7 @@ class TicketController extends Controller
     {
         $regla = array(
             'id' => 'required',
-            'estado' => 'required',
+            'estado' => 'required|in:1,2',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -282,6 +113,13 @@ class TicketController extends Controller
         try {
 
             $idusuario = Auth::id();
+
+            // Solo avanza un paso: Pendiente -> En proceso -> Completado
+            $actual = BitacorasIncidencias::where('id', $request->id)->value('estado');
+            if ($actual === null || (int) $actual !== (int) $request->estado - 1) {
+                DB::rollback();
+                return ['success' => 2];
+            }
 
             if($request->estado == 1){ // EN PROCESO
                 BitacorasIncidencias::where('id', $request->id)->update([

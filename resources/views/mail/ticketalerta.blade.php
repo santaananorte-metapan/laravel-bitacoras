@@ -268,7 +268,7 @@
 
                 <div class="header-text">
                     <h1 class="nombre-alcaldia">Alcaldía Santa Ana Norte</h1>
-                    <p class="sub-alcaldia">Sistema de Gestión Municipal</p>
+                    <p class="sub-alcaldia">Sistema Municipal de Ticket de Soporte</p>
                 </div>
             </div>
         </div>

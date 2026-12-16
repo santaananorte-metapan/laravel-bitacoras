@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
 use App\Models\Administrador;
-use App\Models\Unidad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Models\Permission;
@@ -26,26 +26,47 @@ class PermisoController extends Controller
     public function index(){
         $roles = Role::all()->pluck('name', 'id');
 
-        $arrayUnidad = Unidad::orderBy('nombre', 'ASC')->get();
+        return view('backend.admin.rolesypermisos.permisos', compact('roles'));
+    }
 
-        return view('backend.admin.rolesypermisos.permisos', compact('roles',  'arrayUnidad'));
+    /** Tablas donde queda registrado lo que hizo un usuario: [tabla, columna]. */
+    private const REGISTROS_USUARIO = [
+        ['bitacoras_acceso', 'id_usuario'],
+        ['bitacoras_mantenimiento', 'id_usuario'],
+        ['bitacoras_soporte', 'id_usuario'],
+        ['bitacoras_incidencias', 'id_usuario'],
+        ['bitacoras_incidencias', 'id_usuario_enproceso'],
+    ];
+
+    /** Cuántos registros tiene cada usuario, por id. */
+    private function registrosPorUsuario(?array $ids = null): array
+    {
+        $total = [];
+        foreach (self::REGISTROS_USUARIO as [$tabla, $columna]) {
+            DB::table($tabla)
+                ->whereNotNull($columna)
+                ->when($ids !== null, fn ($q) => $q->whereIn($columna, $ids))
+                ->groupBy($columna)
+                ->selectRaw("$columna as id, count(*) as n")
+                ->get()
+                ->each(function ($f) use (&$total) { $total[$f->id] = ($total[$f->id] ?? 0) + $f->n; });
+        }
+        return $total;
     }
 
     public function tablaUsuarios(){
-        $usuarios = Administrador::with('unidad')
-            ->orderBy('id', 'ASC')
-            ->get()
-            ->map(function ($item) {
-                $item->nombreUnidad = $item->unidad->nombre ?? '';
-                return $item;
+        $registros = $this->registrosPorUsuario();
+        $idActual = Auth::id();
+
+        $usuarios = Administrador::with('roles')->orderBy('id', 'ASC')->get()
+            ->each(function ($u) use ($registros, $idActual) {
+                $u->registros = $registros[$u->id] ?? 0;
+                $u->esActual = $u->id === $idActual;
             });
 
-        $roles = Role::all()->pluck('name', 'id');         // ← agregar
-        $arrayUnidad = Unidad::orderBy('nombre', 'ASC')->get(); // ← agregar
+        $roles = Role::all()->pluck('name', 'id');
 
-        return view('backend.admin.rolesypermisos.tabla.tablapermisos',
-            compact('usuarios', 'roles', 'arrayUnidad')  // ← agregar
-        );
+        return view('backend.admin.rolesypermisos.tabla.tablapermisos', compact('usuarios', 'roles'));
     }
 
     public function nuevoUsuario(Request $request){
@@ -53,6 +74,15 @@ class PermisoController extends Controller
         // Verificar usuario duplicado
         if (Administrador::where('usuario', $request->usuario)->exists()) {
             return ['success' => 1];
+        }
+
+        // Correo opcional (sirve para recuperar la contraseña), único entre usuarios
+        $email = $this->correo($request);
+        if ($email === false) {
+            return ['success' => 0];
+        }
+        if ($email !== null && Administrador::where('email', $email)->exists()) {
+            return ['success' => 5];
         }
 
         // Convertir ID de rol a nombre de rol
@@ -68,9 +98,9 @@ class PermisoController extends Controller
         $u = new Administrador();
         $u->nombre   = $request->nombre;
         $u->usuario  = $request->usuario;
+        $u->email    = $email;
         $u->password = bcrypt($request->password);
         $u->activo   = 1;
-        $u->id_unidad = $request->idunidad;
 
         if ($u->save()) {
 
@@ -90,18 +120,36 @@ class PermisoController extends Controller
 
             $idrol = $info->roles->pluck('id');
 
-            $arrayUnidad = Unidad::orderBy('nombre', 'ASC')->get();
-
             return ['success' => 1,
                 'info' => $info,
                 'roles' => $roles,
                 'idrol' => $idrol,
-                'arrayUnidad' => $arrayUnidad
                 ];
 
         }else{
             return ['success' => 2];
         }
+    }
+
+    /** Solo se borra un usuario que no ha registrado nada y que no es quien tiene la sesión. */
+    public function borrarUsuario(Request $request){
+        $usuario = Administrador::find($request->id);
+
+        if (!$usuario) {
+            return ['success' => 0];
+        }
+        if ($usuario->id === Auth::id()) {
+            return ['success' => 3];
+        }
+        if (($this->registrosPorUsuario([$usuario->id])[$usuario->id] ?? 0) > 0) {
+            return ['success' => 2];
+        }
+
+        $usuario->syncRoles([]);
+        $usuario->syncPermissions([]);
+        $usuario->delete();
+
+        return ['success' => 1];
     }
 
     public function editarUsuario(Request $request){
@@ -113,10 +161,19 @@ class PermisoController extends Controller
                 return ['success' => 1];
             }
 
+            $email = $this->correo($request);
+            if ($email === false) {
+                return ['success' => 0];
+            }
+            if ($email !== null && Administrador::where('email', $email)
+                ->where('id', '!=', $request->id)->exists()) {
+                return ['success' => 5];
+            }
+
             $usuario = Administrador::find($request->id);
+            $usuario->email = $email;
             $usuario->nombre = $request->nombre;
             $usuario->usuario = $request->usuario;
-            $usuario->id_unidad = $request->idunidad;
 
             if($request->password != null){
                 $usuario->password = bcrypt($request->password);
@@ -176,5 +233,16 @@ class PermisoController extends Controller
         Permission::findById($request->idpermiso)->delete();
 
         return ['success' => 1];
+    }
+
+    /** Correo normalizado: null si viene vacío, false si no es válido. */
+    private function correo(Request $request): string|null|false
+    {
+        $email = mb_strtolower(trim((string) $request->input('email')));
+        if ($email === '') {
+            return null;
+        }
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) && mb_strlen($email) <= 150 ? $email : false;
     }
 }

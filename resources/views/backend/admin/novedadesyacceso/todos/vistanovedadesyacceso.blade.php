@@ -18,24 +18,11 @@
     <link href="{{ asset('css/select2-bootstrap-5-theme.min.css') }}" type="text/css" rel="stylesheet">
 
 
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre }}</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 @endsection
 
@@ -62,8 +49,47 @@
                 <div class="card card-gray-dark">
                     <div class="card-header">
                         <h3 class="card-title">Listado de Acceso y Novedades</h3>
+                        @include('backend.admin.partials.botonesexportar', ['tipo' => 'acceso'])
                     </div>
                     <div class="card-body">
+
+                        {{-- FILTROS DE FECHA --}}
+                        <div class="row mb-3">
+                            <div class="col-md-2">
+                                <label>Desde</label>
+                                <input type="date" class="form-control" id="filtro-desde">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Hasta</label>
+                                <input type="date" class="form-control" id="filtro-hasta">
+                            </div>
+                            <div class="col-md-3">
+                                <label>Usuario</label>
+                                <select class="form-control" id="filtro-usuario">
+                                    <option value="">Todos</option>
+                                    @foreach($arrayUsuarios as $usuario)
+                                        <option value="{{ $usuario->id }}">{{ $usuario->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label>Tipo de acceso</label>
+                                <select class="form-control" id="filtro-acceso">
+                                    <option value="">Todos</option>
+                                    @foreach($arrayTipoAcceso as $tipo)
+                                        <option value="{{ $tipo->id }}">{{ mb_convert_case($tipo->nombre, MB_CASE_TITLE) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="button" class="btn btn-primary mr-2" onclick="filtrar()">
+                                    <i class="fas fa-search"></i> Filtrar
+                                </button>
+                                <button type="button" class="btn btn-default" onclick="limpiarFiltro()">
+                                    Limpiar
+                                </button>
+                            </div>
+                        </div>
                         <div class="row">
                             <div class="col-md-12">
                                 <div id="tablaDatatable">
@@ -147,12 +173,23 @@
 
 @section('js')
     <script src="{{ asset('js/toastr.min.js') }}" type="text/javascript"></script>
+    @include('backend.admin.partials.scriptsexportar')
     <script src="{{ asset('js/axios.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/alertaPersonalizada.js') }}"></script>
     <script src="{{ asset('js/select2.min.js') }}" type="text/javascript"></script>
     <script>
         $(function () {
             const ruta = "{{ url('/admin/bitacora/lista/novedadesacceso/tabla') }}";
+
+            // filtros que usan la tabla y el PDF
+            window.filtrosListado = function () {
+                return {
+                    desde: $('#filtro-desde').val(),
+                    hasta: $('#filtro-hasta').val(),
+                    usuario: $('#filtro-usuario').val(),
+                    acceso: $('#filtro-acceso').val()
+                };
+            };
 
             function initDataTable() {
                 // Si ya hay instancia, destrúyela antes de re-crear
@@ -183,6 +220,7 @@
                         oPaginate: {sFirst: "Primero", sLast: "Último", sNext: "Siguiente", sPrevious: "Anterior"},
                         oAria: {sSortAscending: ": Orden ascendente", sSortDescending: ": Orden descendente"}
                     },
+                    buttons: [Exportar.botonExcel('acceso_y_novedades')],
                     dom:
                         "<'row align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
                         "tr" +
@@ -195,7 +233,8 @@
             }
 
             function cargarTabla() {
-                $('#tablaDatatable').load(ruta, function () {
+                const params = $.param(Exportar.filtros());
+                $('#tablaDatatable').load(ruta + (params ? '?' + params : ''), function () {
                     // AQUI debe existir exactamente un <table id="tabla"> en la parcial
                     initDataTable();
                 });
@@ -208,16 +247,24 @@
             window.recargar = function () {
                 cargarTabla();
             };
+
+            window.filtrar = function () {
+                if (Exportar.fechasValidas()) cargarTabla();
+            };
+
+            window.limpiarFiltro = function () {
+                $('#filtro-desde').val('');
+                $('#filtro-hasta').val('');
+                $('#filtro-usuario').val('');
+                $('#filtro-acceso').val('');
+                cargarTabla();
+            };
         });
     </script>
 
 
     <script>
 
-        function recargar(){
-            var ruta = "{{ URL::to('/admin/bitacora/lista/novedadesacceso/tabla') }}";
-            $('#tablaDatatable').load(ruta);
-        }
 
         function modalAgregar(){
             document.getElementById("formulario-nuevo").reset();

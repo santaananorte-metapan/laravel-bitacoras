@@ -28,15 +28,17 @@ class BitacorasController extends Controller
         $arrayTipoAcceso = TipoAcceso::orderBy('id', 'ASC')->get();
         $fechaHora = Carbon::now('America/El_Salvador')->format('Y-m-d\TH:i');
 
-        return view('backend.admin.novedadesyacceso.vistaregistronovedadesyacceso', compact( 'fechaHora',
-            'arrayTipoAcceso'));
+        return view('backend.admin.novedadesyacceso.vistaregistronovedadesyacceso', compact('fechaHora', 'arrayTipoAcceso'));
     }
 
     public function guardarNovedadesAcceso(Request $request)
     {
         $regla = array(
-            'fecha' => 'required',
-            'acceso' => 'required',
+            'fecha' => 'required|date',
+            'acceso' => 'required|exists:tipo_acceso,id',
+            'novedades' => 'nullable|string|max:2000',
+            'equipo' => 'nullable|string|max:2000',
+            'observacion' => 'nullable|string|max:2000',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -56,12 +58,13 @@ class BitacorasController extends Controller
             $dato->fecha = $request->fecha;
             $dato->fecha_registro = $fechaActual;
             $dato->id_acceso = $request->acceso;
-            $dato->novedad = $request->novedades;
-            $dato->equipo_involucrado = $request->equipo;
-            $dato->observaciones = $request->observacion;
+            $dato->novedad = trim((string) $request->novedades) ?: null;
+            $dato->equipo_involucrado = trim((string) $request->equipo) ?: null;
+            $dato->observaciones = trim((string) $request->observacion) ?: null;
             $dato->save();
 
             DB::commit();
+
             return ['success' => 1];
         } catch (\Throwable $e) {
             Log::info('error ' . $e);
@@ -78,28 +81,27 @@ class BitacorasController extends Controller
     {
         $idusuario = Auth::id();
         $infoUsuario = Administrador::where('id', $idusuario)->first();
-        return view('backend.admin.novedadesyacceso.todos.vistanovedadesyacceso', compact('infoUsuario'));
+
+        $arrayUsuarios = $this->usuariosFiltro();
+        $arrayTipoAcceso = DB::table('tipo_acceso')->orderBy('id', 'desc')->get();
+
+        return view('backend.admin.novedadesyacceso.todos.vistanovedadesyacceso', compact('infoUsuario', 'arrayUsuarios', 'arrayTipoAcceso'));
     }
 
-    public function tablaBitacoraNovedadesAcceso()
+    public function tablaBitacoraNovedadesAcceso(Request $request)
     {
+        $usuarios = Administrador::pluck('nombre', 'id');
 
-        $idusuario = Auth::id();
-
-        $arrayBitacoraNovedadesAcceso = BitacorasAcceso::orderBy('fecha', 'ASC')->get()
-            ->map(function ($item) {
-
-                // Crear campo formateado
+        $arrayBitacoraNovedadesAcceso = BitacorasAcceso::orderBy('fecha', 'ASC')
+            ->when($request->filled('desde'), fn ($q) => $q->whereDate('fecha', '>=', $request->desde))
+            ->when($request->filled('hasta'), fn ($q) => $q->whereDate('fecha', '<=', $request->hasta))
+            ->when($request->filled('usuario'), fn ($q) => $q->where('id_usuario', $request->usuario))
+            ->when($request->filled('acceso'), fn ($q) => $q->where('id_acceso', $request->acceso))
+            ->get()
+            ->map(function ($item) use ($usuarios) {
                 $item->fechaFormat = Carbon::parse($item->fecha)->format('d/m/Y h:i A');
-
-                if($item->tipo_acceso == '1'){
-                    $item->nombreAcceso = "Salida";
-                }else{
-                    $item->nombreAcceso = "Entrada";
-                }
-
-                $infoUsuario = Administrador::where('id', $item->id_usuario)->first();
-                $item->nombreUsuario = $infoUsuario->nombre;
+                $item->nombreAcceso = $item->id_acceso == 1 ? 'Salida' : 'Entrada';
+                $item->nombreUsuario = $usuarios[$item->id_usuario] ?? '';
 
                 return $item;
             });
@@ -172,10 +174,22 @@ class BitacorasController extends Controller
         return view('backend.admin.mantenimiento.vistaregistromantenimiento', compact( 'fechaHora'));
     }
 
+    /** Texto sin espacios de más; vacío queda como null. */
+    private function texto($valor): ?string
+    {
+        $valor = trim((string) $valor);
+        return $valor === '' ? null : $valor;
+    }
+
     public function guardarMantenimiento(Request $request)
     {
         $regla = array(
-            'fecha' => 'required',
+            'fecha' => 'required|date',
+            'mantenimiento' => 'required|in:1,2,3',
+            'proximo' => 'nullable|date|after_or_equal:fecha',
+            'equipo' => 'nullable|string|max:2000',
+            'descripcion' => 'nullable|string|max:3000',
+            'observacion' => 'nullable|string|max:3000',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -194,11 +208,11 @@ class BitacorasController extends Controller
             $dato->id_usuario = $userId;
             $dato->fecha = $request->fecha;
             $dato->fecha_registro = $fechaActual;
-            $dato->equipo = $request->equipo;
+            $dato->equipo = $this->texto($request->equipo);
             $dato->tipo_mantenimiento = $request->mantenimiento;
-            $dato->descripcion = $request->descripcion;
-            $dato->proximo_mantenimiento = $request->proximo;
-            $dato->observaciones = $request->observacion;
+            $dato->descripcion = $this->texto($request->descripcion);
+            $dato->proximo_mantenimiento = $request->proximo ?: null;
+            $dato->observaciones = $this->texto($request->observacion);
             $dato->save();
 
             DB::commit();
@@ -216,7 +230,9 @@ class BitacorasController extends Controller
         $idusuario = Auth::id();
         $infoUsuario = Administrador::where('id', $idusuario)->first();
 
-        return view('backend.admin.mantenimiento.todos.vistamantenimiento', compact('infoUsuario'));
+        $arrayUsuarios = $this->usuariosFiltro();
+
+        return view('backend.admin.mantenimiento.todos.vistamantenimiento', compact('infoUsuario', 'arrayUsuarios'));
     }
 
 
@@ -234,6 +250,10 @@ class BitacorasController extends Controller
 
         if ($request->filled('tipo_mantenimiento')) {
             $query->where('tipo_mantenimiento', $request->tipo_mantenimiento);
+        }
+
+        if ($request->filled('usuario')) {
+            $query->where('id_usuario', $request->usuario);
         }
 
         $arrayBitacoraMantenimiento = $query->get()->map(function ($item) {
@@ -323,7 +343,12 @@ class BitacorasController extends Controller
     public function guardarIncidencias(Request $request)
     {
         $regla = array(
-            'fecha' => 'required',
+            'fecha' => 'required|date',
+            'nivel' => 'required|in:1,2,3',
+            'tipo' => 'required|string|max:3000',
+            'sistema' => 'nullable|string|max:3000',
+            'medida' => 'nullable|string|max:3000',
+            'observacion' => 'nullable|string|max:3000',
         );
 
 
@@ -343,11 +368,11 @@ class BitacorasController extends Controller
             $dato->id_usuario = $userId;
             $dato->fecha_registro = $fechaActual;
             $dato->fecha = $request->fecha;
-            $dato->tipo_incidente = $request->tipo;
-            $dato->sistema_afectado = $request->sistema;
+            $dato->tipo_incidente = $this->texto($request->tipo);
+            $dato->sistema_afectado = $this->texto($request->sistema);
             $dato->nivel = $request->nivel; // criticos, relevantes, ordinarios
-            $dato->medida_correctivas = $request->medida;
-            $dato->observaciones = $request->observacion;
+            $dato->medida_correctivas = $this->texto($request->medida);
+            $dato->observaciones = $this->texto($request->observacion);
             $dato->estado = 2; // REGISTRADO MANUAL - COMPLETADO
             $dato->save();
 
@@ -369,35 +394,36 @@ class BitacorasController extends Controller
         $idusuario = Auth::id();
         $infoUsuario = Administrador::where('id', $idusuario)->first();
 
-        return view('backend.admin.incidencias.todos.vistaincidencias', compact('infoUsuario'));
+        $arrayUnidades = Unidad::orderBy('nombre')->get(['id', 'nombre']);
+        $arrayUsuarios = $this->usuariosFiltro();
+
+        return view('backend.admin.incidencias.todos.vistaincidencias', compact('infoUsuario', 'arrayUnidades', 'arrayUsuarios'));
     }
 
     public function tablaBitacoraIncidencias(Request $request)
     {
-        $desde = $request->desde;
-        $hasta = $request->hasta;
+        $usuarios = Administrador::pluck('nombre', 'id');
+        $unidades = Unidad::pluck('nombre', 'id');
+        $estados = [0 => 'Pendiente', 1 => 'En proceso', 2 => 'Completado'];
 
-        $arrayBitacoraIncidencias = BitacorasIncidencias::where('estado', 2) // SOLO COMPLETADAS
-        ->when($desde, function ($q) use ($desde) {
-            $q->whereDate('fecha', '>=', $desde);
-        })
-            ->when($hasta, function ($q) use ($hasta) {
-                $q->whereDate('fecha', '<=', $hasta);
-            })
+        $arrayBitacoraIncidencias = BitacorasIncidencias::query()
+            ->when($request->filled('desde'), fn ($q) => $q->whereDate('fecha', '>=', $request->desde))
+            ->when($request->filled('hasta'), fn ($q) => $q->whereDate('fecha', '<=', $request->hasta))
+            ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
+            ->when($request->filled('unidad'), fn ($q) => $q->where('id_unidad', $request->unidad))
+            ->when($request->filled('nivel'), fn ($q) => $q->where('nivel', $request->nivel))
+            ->when($request->filled('usuario'), fn ($q) => $this->filtroAtendio($q, $request->usuario))
             ->orderBy('fecha', 'ASC')
             ->get()
-            ->map(function ($item) {
+            ->map(function ($item) use ($usuarios, $unidades, $estados) {
                 $item->fechaFormat = Carbon::parse($item->fecha)->format('d/m/Y');
-
-                $item->fechaProximo = $item->proximo_mantenimiento
-                    ? Carbon::parse($item->proximo_mantenimiento)->format('d/m/Y')
-                    : "";
-
-                $niveles = [1 => 'Ordinarios', 2 => 'Relevantes', 3 => 'Críticos'];
-                $item->nivelFormat = $niveles[$item->nivel] ?? '';
-
-                $infoUsuario = Administrador::where('id', $item->id_usuario)->first();
-                $item->nombreUsuario = $infoUsuario->nombre ?? '';
+                $item->nombreUnidad = $unidades[$item->id_unidad] ?? '';
+                $item->estadoFormat = $estados[$item->estado] ?? '';
+                // quien lo atendió (lo tomó en "Incidencias por revisar")
+                $item->nombreUsuario = $usuarios[$item->id_usuario_enproceso]
+                    ?? $usuarios[$item->id_usuario]
+                    ?? $item->nombre_solicitante
+                    ?? '';
 
                 return $item;
             });
@@ -474,8 +500,12 @@ class BitacorasController extends Controller
     public function guardarSoporte(Request $request)
     {
         $regla = array(
-            'fecha' => 'required',
-            'unidad' => 'required',
+            'fecha' => 'required|date',
+            'unidad' => 'required|exists:unidad,id',
+            'estado' => 'required|in:1,2',
+            'descripcion' => 'required|string|max:3000',
+            'solucion' => 'nullable|string|max:3000',
+            'observacion' => 'nullable|string|max:3000',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -494,10 +524,10 @@ class BitacorasController extends Controller
             $dato->id_usuario = $userId;
             $dato->fecha = $request->fecha;
             $dato->fecha_registro = $fechaActual;
-            $dato->solucion = $request->solucion;
+            $dato->solucion = $this->texto($request->solucion);
             $dato->estado = $request->estado;
-            $dato->descripcion = $request->descripcion;
-            $dato->observaciones = $request->observacion;
+            $dato->descripcion = $this->texto($request->descripcion);
+            $dato->observaciones = $this->texto($request->observacion);
             $dato->save();
 
             DB::commit();
@@ -516,8 +546,9 @@ class BitacorasController extends Controller
         $idusuario = Auth::id();
         $infoUsuario = Administrador::where('id', $idusuario)->first();
         $arrayUnidades = Unidad::orderBy('nombre', 'ASC')->get();
+        $arrayUsuarios = $this->usuariosFiltro();
 
-        return view('backend.admin.soporte.todos.vistasoporte', compact('infoUsuario', 'arrayUnidades'));
+        return view('backend.admin.soporte.todos.vistasoporte', compact('infoUsuario', 'arrayUnidades', 'arrayUsuarios'));
     }
 
     public function tablaBitacoraSoporte(Request $request)
@@ -538,6 +569,10 @@ class BitacorasController extends Controller
 
         if ($request->filled('estado')) {
             $query->where('estado', $request->estado);
+        }
+
+        if ($request->filled('usuario')) {
+            $query->where('id_usuario', $request->usuario);
         }
 
         $arrayBitacoraSoporte = $query->get()->map(function ($item) {
@@ -616,170 +651,144 @@ class BitacorasController extends Controller
 
 
     //***************************************************************
-    public function vistaReportesTodos()
+    // REPORTE PDF DE CADA LISTADO (usa los mismos filtros de la pantalla)
+    //***************************************************************
+
+    private const REPORTES = [
+        'acceso' => [
+            'encabezado' => 'Bitácora de Acceso y Novedades',
+            'codigo' => 'TECN-001-BITA',
+            'titulo' => 'BITÁCORA DE ACCESO Y NOVEDADES',
+        ],
+        'mantenimiento' => [
+            'encabezado' => 'Bitácora de Mantenimiento de Servidores y Sistemas',
+            'codigo' => 'TECN-003-BITA',
+            'titulo' => 'BITÁCORA DE MANTENIMIENTO DE SERVIDORES Y SISTEMAS',
+        ],
+        'soporte' => [
+            'encabezado' => 'Bitácora de Soporte Técnico',
+            'codigo' => 'TECN-002-BITA',
+            'titulo' => 'BITÁCORA DE SOPORTE TÉCNICO',
+        ],
+        'incidencias' => [
+            'encabezado' => 'Registro de Incidencias de Ciber Seguridad',
+            'codigo' => 'TECT-004-BITA',
+            'titulo' => 'BITÁCORA DE INCIDENCIAS DE CIBER SEGURIDAD',
+        ],
+    ];
+
+    public function reportePdf(Request $request, string $tipo)
     {
+        abort_unless(isset(self::REPORTES[$tipo]), 404);
 
-        return view('backend.admin.reportes.vistareportetodos');
-    }
+        $request->validate([
+            'desde' => 'nullable|date',
+            'hasta' => 'nullable|date',
+        ]);
 
-
-    public function generarPdf(Request $request)
-    {
-
-        //1- bitacoras acceso
-        //2- bitacoras mantenimiento
-        //3- bitacoras soporte
-        //4- bitacoras incidencias
-
-        $tipo  = $request->tipo;
         $desde = $request->desde;
         $hasta = $request->hasta;
-        $desdeFormateado = $desde ? date('d/m/Y', strtotime($desde)) : '';
-        $hastaFormateado = $hasta ? date('d/m/Y', strtotime($hasta)) : '';
+        $porFecha = function ($q) use ($desde, $hasta) {
+            $q->when($desde, fn ($q) => $q->whereDate('b.fecha', '>=', $desde))
+              ->when($hasta, fn ($q) => $q->whereDate('b.fecha', '<=', $hasta));
+        };
 
         switch ($tipo) {
-
-            // =============================
-            // 1 - BITÁCORAS DE ACCESO
-            // =============================
-            case 1:
+            case 'acceso':
                 $registros = DB::table('bitacoras_acceso as b')
-                    ->join('administrador as a', 'a.id', '=', 'b.id_usuario')
-                    ->join('tipo_acceso as t', 't.id', '=', 'b.id_acceso')
-                    ->whereBetween('b.fecha', [$desde, $hasta])
-                    ->select(
-                        'b.fecha',
-                        'a.nombre as usuario',
-                        't.nombre as tipo_acceso',
-                        'b.novedad',
-                        'b.equipo_involucrado',
-                        'b.observaciones'
-                    )
-                    ->orderBy('b.fecha')
-                    ->get();
+                    ->leftJoin('administrador as a', 'a.id', '=', 'b.id_usuario')
+                    ->leftJoin('tipo_acceso as t', 't.id', '=', 'b.id_acceso')
+                    ->tap($porFecha)
+                    ->when($request->filled('usuario'), fn ($q) => $q->where('b.id_usuario', $request->usuario))
+                    ->when($request->filled('acceso'), fn ($q) => $q->where('b.id_acceso', $request->acceso))
+                    ->select('b.fecha', 'a.nombre as usuario', 't.nombre as tipo_acceso',
+                        'b.novedad', 'b.equipo_involucrado', 'b.observaciones')
+                    ->orderBy('b.fecha')->get();
+                $columnas = ['FECHA', 'HORA', 'OPERADOR', 'TIPO DE ACCESO', 'NOVEDAD', 'EQUIPO INVOLUCRADO', 'OBSERVACIONES', 'FIRMA'];
+                $fila = fn ($r) => [
+                    $this->fechaDMY($r->fecha), $this->fechaHora($r->fecha), $r->usuario, $r->tipo_acceso,
+                    $r->novedad, $r->equipo_involucrado, $r->observaciones, '',
+                ];
                 break;
 
-            // =============================
-            // 2 - MANTENIMIENTO
-            // =============================
-            case 2:
+            case 'mantenimiento':
                 $registros = DB::table('bitacoras_mantenimiento as b')
-                    ->join('administrador as a', 'a.id', '=', 'b.id_usuario')
-                    ->whereBetween('b.fecha', [$desde, $hasta])
-                    ->select(
-                        'b.fecha',
-                        'a.nombre as usuario',
-                        'b.equipo',
-                        'b.tipo_mantenimiento',
-                        'b.descripcion',
-                        'b.proximo_mantenimiento',
-                        'b.observaciones'
-                    )
-                    ->orderBy('b.fecha')
-                    ->get();
+                    ->leftJoin('administrador as a', 'a.id', '=', 'b.id_usuario')
+                    ->tap($porFecha)
+                    ->when($request->filled('tipo_mantenimiento'), fn ($q) => $q->where('b.tipo_mantenimiento', $request->tipo_mantenimiento))
+                    ->when($request->filled('usuario'), fn ($q) => $q->where('b.id_usuario', $request->usuario))
+                    ->select('b.fecha', 'a.nombre as usuario', 'b.equipo', 'b.tipo_mantenimiento',
+                        'b.descripcion', 'b.proximo_mantenimiento', 'b.observaciones')
+                    ->orderBy('b.fecha')->get();
+                $columnas = ['FECHA', 'EQUIPO', 'TIPO MTTO', 'DESCRIPCIÓN', 'TÉCNICO', 'PRÓXIMO MTTO', 'OBSERVACIONES'];
+                $fila = fn ($r) => [
+                    $this->fechaDMY($r->fecha), $r->equipo, $this->estadoMantenimientoTexto($r->tipo_mantenimiento),
+                    $r->descripcion, $r->usuario, $this->fechaDMY($r->proximo_mantenimiento), $r->observaciones,
+                ];
                 break;
 
-            // =============================
-            // 3 - SOPORTE
-            // =============================
-            case 3:
+            case 'soporte':
                 $registros = DB::table('bitacoras_soporte as b')
-                    ->join('administrador as a', 'a.id', '=', 'b.id_usuario')
-                    ->join('unidad as u', 'u.id', '=', 'b.id_unidad')
-                    ->whereBetween('b.fecha', [$desde, $hasta])
-                    ->select(
-                        'b.fecha',
-                        'a.nombre as usuario',
-                        'u.nombre as unidad',
-                        'b.descripcion',
-                        'b.solucion',
-                        'b.estado',
-                        'b.observaciones'
-                    )
-                    ->orderBy('b.fecha')
-                    ->get();
+                    ->leftJoin('administrador as a', 'a.id', '=', 'b.id_usuario')
+                    ->leftJoin('unidad as u', 'u.id', '=', 'b.id_unidad')
+                    ->tap($porFecha)
+                    ->when($request->filled('unidad'), fn ($q) => $q->where('b.id_unidad', $request->unidad))
+                    ->when($request->filled('estado'), fn ($q) => $q->where('b.estado', $request->estado))
+                    ->when($request->filled('usuario'), fn ($q) => $q->where('b.id_usuario', $request->usuario))
+                    ->select('b.fecha', 'a.nombre as usuario', 'u.nombre as unidad', 'b.descripcion',
+                        'b.solucion', 'b.estado', 'b.observaciones')
+                    ->orderBy('b.fecha')->get();
+                $columnas = ['No.', 'FECHA', 'UNIDAD', 'DESCRIPCIÓN', 'TÉCNICO', 'SOLUCIÓN', 'ESTADO', 'OBSERVACIONES'];
+                $numero = 0;
+                $fila = function ($r) use (&$numero) {
+                    $numero++;
+                    return [$numero, $this->fechaDMY($r->fecha), $r->unidad, $r->descripcion, $r->usuario,
+                        $r->solucion, $this->estadoSoporteTexto($r->estado), $r->observaciones];
+                };
                 break;
 
-            // =============================
-            // 4 - INCIDENCIAS
-            // =============================
-            case 4:
+            default: // incidencias
                 $registros = DB::table('bitacoras_incidencias as b')
-                    ->join('administrador as a', 'a.id', '=', 'b.id_usuario')
-                    ->whereBetween('b.fecha', [$desde, $hasta])
-                    ->where('b.estado', 2) // SOLO COMPLETADOS
-                    ->select(
-                        'b.fecha',
-                        'a.nombre as usuario',
-                        'b.tipo_incidente',
-                        'b.sistema_afectado',
-                        'b.nivel',
-                        'b.medida_correctivas',
-                        'b.observaciones'
-                    )
-                    ->orderBy('b.fecha')
-                    ->get();
-                break;
-
-            default:
-                $registros = collect();
+                    ->leftJoin('administrador as a', 'a.id', '=', 'b.id_usuario')
+                    ->leftJoin('administrador as p', 'p.id', '=', 'b.id_usuario_enproceso')
+                    ->leftJoin('unidad as u', 'u.id', '=', 'b.id_unidad')
+                    ->tap($porFecha)
+                    ->when($request->filled('estado'), fn ($q) => $q->where('b.estado', $request->estado))
+                    ->when($request->filled('unidad'), fn ($q) => $q->where('b.id_unidad', $request->unidad))
+                    ->when($request->filled('nivel'), fn ($q) => $q->where('b.nivel', $request->nivel))
+                    ->when($request->filled('usuario'), fn ($q) => $this->filtroAtendio($q, $request->usuario, 'b.'))
+                    ->select('b.fecha', 'u.nombre as unidad', 'b.estado',
+                        DB::raw('COALESCE(p.nombre, a.nombre, b.nombre_solicitante) as usuario'),
+                        'b.tipo_incidente', 'b.sistema_afectado', 'b.nivel', 'b.medida_correctivas', 'b.observaciones')
+                    ->orderBy('b.fecha')->get();
+                $columnas = ['FECHA', 'UNIDAD', 'TIPO DE INCIDENTE', 'SISTEMA AFECTADO', 'NIVEL', 'ESTADO', 'RESPONSABLE', 'MEDIDAS CORRECTIVAS', 'OBSERVACIONES'];
+                $fila = fn ($r) => [
+                    $this->fechaDMY($r->fecha), $r->unidad, $r->tipo_incidente, $r->sistema_afectado,
+                    $this->estadoIncidenciasTexto($r->nivel), $this->estadoTicketTexto($r->estado), $r->usuario,
+                    $r->medida_correctivas, $r->observaciones,
+                ];
         }
 
-        $nombreEncabezado = match ((int)$tipo) {
-            1 => 'Bitácora de Acceso y Novedades',
-            2 => 'Bitácora de Mantenimiento de Servidores y Sistemas',
-            3 => 'Bitácora de Soporte Técnico',
-            4 => 'Registro de Incidencias de Ciber Seguridad',
-            default => ''
+        $info = self::REPORTES[$tipo];
+
+        $periodo = match (true) {
+            $desde && $hasta => 'Del ' . $this->fechaDMY($desde) . ' al ' . $this->fechaDMY($hasta),
+            (bool) $desde => 'Desde el ' . $this->fechaDMY($desde),
+            (bool) $hasta => 'Hasta el ' . $this->fechaDMY($hasta),
+            default => 'Todos los registros',
         };
 
-        $nombreCodigo = match ((int)$tipo) {
-            1 => 'TECN-001-BITA',
-            2 => 'TECN-003-BITA',
-            3 => 'TECN-002-BITA',
-            4 => 'TECT-004-BITA',
-            default => ''
-        };
-
-
-        $nombreTitulo = match ((int)$tipo) {
-            1 => 'UNIDAD DE TECNOLOGÍAS DE LA INFORMACIÓN <br> BITÁCORA DE ACCESO Y NOVEDADES',
-            2 => 'UNIDAD DE TECNOLOGÍAS DE LA INFORMACIÓN <br> BITÁCORA DE MANTENIMIENTO DE SERVIDORES Y SISTEMAS',
-            3 => 'UNIDAD DE TECNOLOGÍAS DE LA INFORMACIÓN <br> BITÁCORA DE SOPORTE TÉCNICO',
-            4 => 'UNIDAD DE TECNOLOGÍAS DE LA INFORMACIÓN <br> BITÁCORA DE INCIDENCIAS DE CIBER SEGURIDAD',
-            default => ''
-        };
-
-
-
-
-
-        $fechaGenerado = date('d/m/Y');
-
-
-
-
-        // =========================
         $mpdf = new \Mpdf\Mpdf([
             'tempDir' => sys_get_temp_dir(),
             'format' => 'LETTER',
-            'orientation' => 'L'
+            'orientation' => 'L',
         ]);
-
-
-
-        // =========================
-        // HTML PDF
-        // =========================
-
-        $mpdf->SetTitle('Reporte');
-
-        // mostrar errores
+        $mpdf->SetTitle($info['encabezado']);
         $mpdf->showImageErrors = false;
 
-        $logoalcaldia = 'images/gobiernologo.jpg';
+        $logoalcaldia = public_path('images/gobiernologo.jpg');
 
-        $tabla = "
+        $html = "
            <table width='100%' style='border-collapse:collapse; font-family: Arial, sans-serif;'>
             <tr>
                 <td style='width:25%; border:0.8px solid #000; padding:6px 8px;'>
@@ -795,13 +804,13 @@ class BitacorasController extends Controller
                     </table>
                 </td>
                 <td style='width:50%; border-top:0.8px solid #000; border-bottom:0.8px solid #000; padding:6px 8px; text-align:center; font-size:15px; font-weight:bold;'>
-                    $nombreEncabezado<br>
+                    {$info['encabezado']}
                 </td>
                 <td style='width:25%; border:0.8px solid #000; padding:0; vertical-align:top;'>
                     <table width='100%' style='font-size:10px;'>
                         <tr>
                             <td width='40%' style='border-right:0.8px solid #000; border-bottom:0.8px solid #000; padding:4px 6px;'><strong>Código:</strong></td>
-                            <td width='60%' style='border-bottom:0.8px solid #000; padding:4px 6px; text-align:center;'>$nombreCodigo</td>
+                            <td width='60%' style='border-bottom:0.8px solid #000; padding:4px 6px; text-align:center;'>{$info['codigo']}</td>
                         </tr>
                         <tr>
                             <td style='border-right:0.8px solid #000; border-bottom:0.8px solid #000; padding:4px 6px;'><strong>Versión:</strong></td>
@@ -815,137 +824,41 @@ class BitacorasController extends Controller
                 </td>
             </tr>
         </table>
-        <br>";
+        <br>
+        <p style='text-align:center; font-weight:bold;'>UNIDAD DE TECNOLOGÍAS DE LA INFORMACIÓN <br> {$info['titulo']}</p>
+        <p style='text-align:center; font-size:10px; margin-top:0;'>" . e($periodo) . " &nbsp;·&nbsp; " . $registros->count() . " registros</p>";
 
-        $tabla .= '<p style="text-align:center; font-weight:bold;">' . $nombreTitulo . '</p>';
+        $html .= "<table width='100%' style='border-collapse:collapse; font-size:10px;' border='1' cellpadding='4'>";
+        $html .= "<tr style='background:#f0f0f0; font-weight:bold;'>";
+        foreach ($columnas as $columna) {
+            $ancho = $columna === 'FIRMA' ? " style='width:10%'" : '';
+            $html .= "<td{$ancho}>{$columna}</td>";
+        }
+        $html .= '</tr>';
 
-
-        $tabla .= "<table width='100%' style='border-collapse:collapse; font-size:10px;' border='1' cellpadding='4'>";
-
-        if($tipo == 1){ // ACCESO
-
-            $tabla .= "
-    <tr style='background:#f0f0f0; font-weight:bold;'>
-        <td>FECHA</td>
-        <td>HORA</td>
-        <td>OPERADOR</td>
-        <td>TIPO DE ACCESO</td>
-        <td>NOVEDAD</td>
-        <td>EQUIPO INVOLUCRADO</td>
-        <td>OBSERVACIONES</td>
-        <td style='width: 10%'>FIRMA</td>
-    </tr>";
-
-            foreach($registros as $r){
-                $tabla .= "
-        <tr>
-    <td style='padding:3px;'>".$this->fechaDMY($r->fecha)."</td>
-    <td style='padding:3px;'>".$this->fechaHora($r->fecha)."</td>
-    <td style='padding:3px;'>{$r->usuario}</td>
-    <td style='padding:3px;'>{$r->tipo_acceso}</td>
-    <td style='padding:3px;'>{$r->novedad}</td>
-    <td style='padding:3px;'>{$r->equipo_involucrado}</td>
-    <td style='padding:3px;'>{$r->observaciones}</td>
-    <td style='height:30px;'></td>
-</tr>";
-            }
+        if ($registros->isEmpty()) {
+            $html .= "<tr><td colspan='" . count($columnas) . "' style='text-align:center; padding:12px;'>No hay registros para este período</td></tr>";
         }
 
-
-        if($tipo == 2){ // MANTENIMIENTO
-
-            $tabla .= "
-            <tr style='background:#f0f0f0; font-weight:bold;'>
-                <td>FECHA</td>
-                <td>EQUIPO</td>
-                <td>TIPO MTTO</td>
-                <td>DESCRIPCIÓN</td>
-                <td>TÉCNICO</td>
-                <td>PRÓXIMO MTTO</td>
-                <td>OBSERVACIONES</td>
-            </tr>";
-
-            foreach($registros as $r){
-                $tabla .= "
-        <tr>
-            <td>".$this->fechaDMY($r->fecha)."</td>
-            <td>{$r->equipo}</td>
-            <td>".$this->estadoMantenimientoTexto($r->tipo_mantenimiento)."</td>
-            <td>{$r->descripcion}</td>
-            <td>{$r->usuario}</td>
-             <td>".$this->fechaDMY($r->proximo_mantenimiento)."</td>
-            <td>{$r->observaciones}</td>
-        </tr>";
+        foreach ($registros as $r) {
+            $html .= '<tr>';
+            foreach ($fila($r) as $valor) {
+                // los textos se escapan para que un "<" escrito por el usuario no rompa el PDF
+                $html .= "<td style='padding:3px; height:24px;'>" . nl2br(e((string) $valor)) . '</td>';
             }
+            $html .= '</tr>';
         }
+        $html .= '</table>';
 
+        $mpdf->SetFooter('Generado el ' . date('d/m/Y') . '||Página {PAGENO} de {nbpg}');
+        $mpdf->WriteHTML($html);
 
-        if($tipo == 3){ // SOPORTE
+        $archivo = $tipo . ($desde || $hasta ? '_' . ($desde ?: 'inicio') . '_' . ($hasta ?: 'hoy') : '') . '.pdf';
 
-            $tabla .= "
-<tr style='background:#f0f0f0; font-weight:bold;'>
-    <td>No.</td>
-    <td>FECHA</td>
-    <td>UNIDAD</td>
-    <td>DESCRIPCIÓN</td>
-    <td>TÉCNICO</td>
-    <td>SOLUCIÓN</td>
-    <td>ESTADO</td>
-    <td>OBSERVACIONES</td>
-</tr>";
-
-            $i = 1; // contador correlativo
-
-            foreach($registros as $r){
-                $tabla .= "
-                <tr>
-                    <td style='text-align:center;'>".$i."</td>
-                    <td>".$this->fechaDMY($r->fecha)."</td>
-                    <td>{$r->unidad}</td>
-                    <td>{$r->descripcion}</td>
-                    <td>{$r->usuario}</td>
-                    <td>{$r->solucion}</td>
-                    <td>".$this->estadoSoporteTexto($r->estado)."</td>
-                    <td>{$r->observaciones}</td>
-                </tr>";
-                $i++;
-            }
-        }
-
-
-
-
-        if($tipo == 4){ // INCIDENCIAS
-
-            $tabla .= "
-    <tr style='background:#f0f0f0; font-weight:bold;'>
-        <td>FECHA</td>
-        <td>TIPO DE INCIDENTE</td>
-        <td>SISTEMA AFECTADO</td>
-        <td>NIVEL</td>
-        <td>RESPONSABLE</td>
-        <td>MEDIDAS CORRECTIVAS</td>
-        <td>OBSERVACIONES</td>
-    </tr>";
-
-            foreach($registros as $r){
-                $tabla .= "
-        <tr>
-            <td>".$this->fechaDMY($r->fecha)."</td>
-            <td>{$r->tipo_incidente}</td>
-            <td>{$r->sistema_afectado}</td>
-            <td>".$this->estadoIncidenciasTexto($r->nivel)."</td>
-            <td>{$r->usuario}</td>
-            <td>{$r->medida_correctivas}</td>
-            <td>{$r->observaciones}</td>
-        </tr>";
-            }
-        }
-
-        $mpdf->SetFooter('Página {PAGENO} de {nbpg}');
-        $tabla .= "</table>";
-        $mpdf->WriteHTML($tabla);
-        $mpdf->Output();
+        return response($mpdf->Output($archivo, \Mpdf\Output\Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $archivo . '"',
+        ]);
     }
 
 
@@ -978,6 +891,35 @@ class BitacorasController extends Controller
         };
     }
 
+
+    /** Personal para los filtros de usuario: los administradores no registran bitácoras ni atienden tickets. */
+    private function usuariosFiltro()
+    {
+        return Administrador::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
+    }
+
+    /** Quien atendió el ticket: el que lo tomó; en registros viejos sin ese dato, el que lo creó. */
+    private function filtroAtendio($query, $idUsuario, string $prefijo = '')
+    {
+        return $query->where(function ($q) use ($idUsuario, $prefijo) {
+            $q->where($prefijo . 'id_usuario_enproceso', $idUsuario)
+              ->orWhere(function ($q) use ($idUsuario, $prefijo) {
+                  $q->whereNull($prefijo . 'id_usuario_enproceso')->where($prefijo . 'id_usuario', $idUsuario);
+              });
+        });
+    }
+
+    private function estadoTicketTexto($estado)
+    {
+        return match ((int)$estado) {
+            0 => 'Pendiente',
+            1 => 'En proceso',
+            2 => 'Completado',
+            default => '—'
+        };
+    }
 
     private function estadoIncidenciasTexto($estado)
     {

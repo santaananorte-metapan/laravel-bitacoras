@@ -17,22 +17,11 @@
     <link href="{{ asset('css/select2.min.css') }}" type="text/css" rel="stylesheet">
     <link href="{{ asset('css/select2-bootstrap-5-theme.min.css') }}" type="text/css" rel="stylesheet">
 
-    <li class="nav-item dropdown">
-        <a href="#" class="nav-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-cogs"></i>
-            <span class="d-none d-md-inline">{{ Auth::guard('admin')->user()->nombre }}</span>
-        </a>
-        <div class="dropdown-menu dropdown-menu-right">
-            <a href="{{ route('admin.perfil') }}" class="dropdown-item">
-                <i class="fas fa-user mr-2"></i> Editar Perfil
-            </a>
-            <form action="{{ route('admin.logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
-                </button>
-            </form>
-        </div>
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle mr-1"></i>
+            {{ Auth::guard('admin')->user()->nombre }}
+        </span>
     </li>
 @endsection
 
@@ -59,6 +48,7 @@
                 <div class="card card-gray-dark">
                     <div class="card-header">
                         <h3 class="card-title">Listado de Mantenimientos</h3>
+                        @include('backend.admin.partials.botonesexportar', ['tipo' => 'mantenimiento'])
                     </div>
                     <div class="card-body">
 
@@ -86,7 +76,18 @@
                                             <input type="date" id="filtro-hasta" class="form-control form-control-sm">
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="font-weight-bold">Usuario</label>
+                                            <select id="filtro-usuario" class="form-control form-control-sm">
+                                                <option value="">-- Todos --</option>
+                                                @foreach($arrayUsuarios as $usuario)
+                                                    <option value="{{ $usuario->id }}">{{ $usuario->nombre }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
                                         <div class="form-group">
                                             <label class="font-weight-bold">Tipo Mantenimiento</label>
                                             <select id="filtro-tipo" class="form-control form-control-sm">
@@ -202,6 +203,18 @@
 
 @section('js')
     <script src="{{ asset('js/toastr.min.js') }}" type="text/javascript"></script>
+    @include('backend.admin.partials.scriptsexportar')
+    <script>
+        // filtros que usa el PDF (los mismos de la pantalla)
+        function filtrosListado() {
+            return {
+            desde: $('#filtro-desde').val(),
+            hasta: $('#filtro-hasta').val(),
+            tipo_mantenimiento: $('#filtro-tipo').val(),
+            usuario: $('#filtro-usuario').val()
+            };
+        }
+    </script>
     <script src="{{ asset('js/axios.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/alertaPersonalizada.js') }}"></script>
     <script src="{{ asset('js/select2.min.js') }}" type="text/javascript"></script>
@@ -247,6 +260,7 @@
                             sSortDescending: ": Orden descendente"
                         }
                     },
+                    buttons: [Exportar.botonExcel('mantenimiento')],
                     dom:
                         "<'row align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
                         "tr" +
@@ -292,6 +306,7 @@
                     fecha_desde:       $('#filtro-desde').val(),
                     fecha_hasta:       $('#filtro-hasta').val(),
                     tipo_mantenimiento: $('#filtro-tipo').val(),
+                    usuario:           $('#filtro-usuario').val(),
                 });
             };
 
@@ -300,6 +315,7 @@
                     fecha_desde:       $('#filtro-desde').val(),
                     fecha_hasta:       $('#filtro-hasta').val(),
                     tipo_mantenimiento: $('#filtro-tipo').val(),
+                    usuario:           $('#filtro-usuario').val(),
                 });
             };
 
@@ -307,6 +323,7 @@
                 $('#filtro-desde').val('');
                 $('#filtro-hasta').val('');
                 $('#filtro-tipo').val('');
+                $('#filtro-usuario').val('');
                 cargarTabla();
             };
         });

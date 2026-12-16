@@ -1,66 +1,44 @@
+@php
+    $colorEstado = [0 => 'warning', 1 => 'primary', 2 => 'success'];
+    $niveles = [1 => ['success', 'Ordinarios'], 2 => ['warning text-dark', 'Relevantes'], 3 => ['danger', 'Críticos']];
+@endphp
 <table id="tabla" class="table table-bordered table-striped">
     <thead>
     <tr>
-        <th  style="width: 12%">Fecha</th>
-        <th  style="width: 12%">Usuario</th>
-        <th  style="width: 12%">Tipo Incidente</th>
-        <th  style="width: 12%">Sistema Afectado</th>
-        <th  style="width: 12%">Nivel</th>
-        <th  style="width: 12%">Medida Correctiva</th>
-        <th  style="width: 12%">Observaciones</th>
-        <th  style="width: 8%">Opciones</th>
+        <th style="width: 9%">Fecha</th>
+        <th style="width: 12%">Unidad</th>
+        <th style="width: 8%">Estado</th>
+        <th style="width: 15%">Tipo Incidente</th>
+        <th style="width: 11%">Sistema Afectado</th>
+        <th style="width: 8%">Nivel</th>
+        <th style="width: 10%">Atendió</th>
+        <th style="width: 12%">Medida Correctiva</th>
+        <th style="width: 10%">Observaciones</th>
+        <th class="no-exportar" style="width: 5%">Opciones</th>
     </tr>
     </thead>
     <tbody>
     @foreach($arrayBitacoraIncidencias as $dato)
         <tr>
             {{-- Usa timestamp para ordenar sin ambigüedad --}}
-            <td data-order="{{ strtotime($dato->fecha) }}">
-                {{ $dato->fechaFormat }}
+            <td data-order="{{ strtotime($dato->fecha) }}">{{ $dato->fechaFormat }}</td>
+            <td>{{ $dato->nombreUnidad }}</td>
+            <td data-order="{{ $dato->estado }}">
+                <span class="badge bg-{{ $colorEstado[$dato->estado] ?? 'secondary' }}">{{ $dato->estadoFormat ?: 'Desconocido' }}</span>
             </td>
-            <td>
-                {{ $dato->nombreUsuario }}
+            <td>{{ $dato->tipo_incidente }}</td>
+            <td>{{ $dato->sistema_afectado }}</td>
+            <td data-order="{{ $dato->nivel }}">
+                @php [$color, $texto] = $niveles[$dato->nivel] ?? ['secondary', 'Desconocido']; @endphp
+                <span class="badge bg-{{ $color }}">{{ $texto }}</span>
             </td>
+            <td>{{ $dato->nombreUsuario }}</td>
+            <td>{{ $dato->medida_correctivas }}</td>
+            <td>{{ $dato->observaciones }}</td>
             <td>
-                {{ $dato->tipo_incidente }}
-            </td>
-            <td>
-                {{ $dato->sistema_afectado }}
-            </td>
-            <td>
-                @switch($dato->nivel)
-                    @case(1)
-                        <span class="badge bg-success">Ordinarios</span>
-                        @break
-
-                    @case(2)
-                        <span class="badge bg-warning text-dark">Relevantes</span>
-                        @break
-
-                    @case(3)
-                        <span class="badge bg-danger">Críticos</span>
-                        @break
-
-                    @default
-                        <span class="badge bg-secondary">Desconocido</span>
-                @endswitch
-            </td>
-
-            <td>
-                {{ $dato->medida_correctivas }}
-            </td>
-            <td>
-                {{ $dato->observaciones }}
-            </td>
-
-            <td>
-                <button type="button"
-                        class="btn btn-info btn-xs"
-                        onclick="informacion({{ $dato->id }})">
+                <button type="button" class="btn btn-info btn-xs" onclick="informacion({{ $dato->id }})">
                     <i class="fas fa-edit" title="Editar"></i>&nbsp; Editar
                 </button>
-
-
             </td>
         </tr>
     @endforeach
