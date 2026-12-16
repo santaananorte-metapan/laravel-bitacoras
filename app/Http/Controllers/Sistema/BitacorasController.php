@@ -470,6 +470,7 @@ class BitacorasController extends Controller
         $regla = array(
             'id' => 'required',
             'fecha' => 'required',
+            'hora' => 'required|date_format:H:i',
             'estado' => 'required|in:0,1,2',
             'unidad' => 'required|exists:unidad,id',
             'atendio' => 'nullable|required_unless:estado,0|exists:administrador,id',
@@ -502,6 +503,8 @@ class BitacorasController extends Controller
                 'nombre_solicitante' => trim((string) $request->solicitante) ?: null,
                 'rustdesk_id' => trim((string) $request->rustdesk) ?: null,
                 'fecha' => $request->fecha,
+                // la hora que se muestra en el listado es la de fecha_registro
+                'fecha_registro' => Carbon::parse($request->fecha)->format('Y-m-d') . ' ' . $request->hora . ':00',
                 'tipo_incidente' => $request->tipo,
                 'sistema_afectado' => $request->sistema,
                 'nivel' => $request->nivel,

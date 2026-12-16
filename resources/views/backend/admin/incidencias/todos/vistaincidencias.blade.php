@@ -140,9 +140,13 @@
                                         </div>
 
                                         <div class="row">
-                                            <div class="form-group col-md-4">
+                                            <div class="form-group col-md-2">
                                                 <label>Fecha <span style="color: red">*</span></label>
                                                 <input type="date" class="form-control" id="fechahora-nuevo">
+                                            </div>
+                                            <div class="form-group col-md-2">
+                                                <label>Hora <span style="color: red">*</span></label>
+                                                <input type="time" class="form-control" id="hora-nuevo">
                                             </div>
                                             <div class="form-group col-md-4">
                                                 <label>Estado <span style="color: red">*</span></label>
@@ -368,6 +372,8 @@
                         document.getElementById('select-nivel').value = response.data.info.nivel;
 
                         const info = response.data.info;
+                        // hora en que se registró (fecha_registro = 'YYYY-MM-DD HH:MM:SS')
+                        $('#hora-nuevo').val(info.fecha_registro ? String(info.fecha_registro).substring(11, 16) : '');
                         $('#select-estado').val(info.estado);
                         // registros viejos no tienen quién lo tomó: se usa quien lo registró
                         const atendio = info.id_usuario_enproceso || info.id_usuario || '';
@@ -406,6 +412,11 @@
                 toastr.error('Fecha es requerida');
                 return;
             }
+            var hora = $('#hora-nuevo').val();
+            if (hora === '') {
+                toastr.error('Hora es requerida');
+                return;
+            }
             if (!unidad) {
                 toastr.error('Unidad es requerida');
                 return;
@@ -430,6 +441,7 @@
             formData.append('nivel', nivel);
             formData.append('medida', medida);
             formData.append('observacion', observacion);
+            formData.append('hora', hora);
             formData.append('estado', estado);
             formData.append('atendio', atendio || '');
             formData.append('unidad', unidad);
