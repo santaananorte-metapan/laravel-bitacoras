@@ -66,10 +66,6 @@
     </div>
 @endsection
 
-@section('enlace')
-    <a href="{{ route('login.admin') }}"><i class="fas fa-user-lock"></i> Personal de soporte: iniciar sesión</a>
-@endsection
-
 @push('css')
 <link href="{{ asset('css/select2.min.css') }}" rel="stylesheet">
 <style>
@@ -179,7 +175,6 @@
                     $('#numero-ticket').text('Ticket #' + r.data.numero);
                     $('#paso-formulario').hide();
                     $('#paso-enviado').show();
-                    $('.enlace-pie').hide();
                 } else {
                     toastr.error('No se pudo enviar el ticket. Intente de nuevo.');
                 }
@@ -207,7 +202,6 @@
         $('#contador').text('0');
         quitarArchivo();
         $('#paso-enviado').hide();
-        $('.enlace-pie').show();
         $('#paso-formulario').show();
         $('#problema').trigger('focus');
     }

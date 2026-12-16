@@ -33,7 +33,9 @@
         @yield('contenido')
     </div>
 
-    <div class="enlace-pie">@yield('enlace')</div>
+    @hasSection('enlace')
+        <div class="enlace-pie">@yield('enlace')</div>
+    @endif
 
 </main>
 
