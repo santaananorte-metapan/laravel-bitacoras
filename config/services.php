@@ -31,9 +31,4 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // clave compartida con la app móvil de tickets (header X-App-Key)
-    'ticket_app' => [
-        'key' => env('TICKET_APP_KEY'),
-    ],
-
 ];

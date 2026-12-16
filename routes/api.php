@@ -20,8 +20,8 @@ Route::post('prueba-noti',  [ApiNotificacion::class, 'enviarNotificacion']);
 Route::get('lista/ticket-pendientes',  [ApiNotificacion::class, 'listaTicketPendientes']);
 
 
-// ===================== APP MÓVIL DE TICKETS (header X-App-Key) =====================
-Route::prefix('app')->middleware('clave.app')->group(function () {
+// ===================== APP MÓVIL DE TICKETS (token Sanctum sin vencimiento) =====================
+Route::prefix('app')->group(function () {
     Route::post('login', [AppTicketController::class, 'login'])->middleware('throttle:10,1');
 
     Route::middleware('auth:sanctum')->group(function () {
