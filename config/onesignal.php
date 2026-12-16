@@ -23,6 +23,17 @@ return array(
 
     /*
 	|--------------------------------------------------------------------------
+	| Android Notification Channel (opcional)
+	|--------------------------------------------------------------------------
+	|
+	| ID de una categoría creada en el panel de OneSignal (Settings > Push >
+	| Android Notification Categories) de ESTA app. Vacío = canal por defecto.
+	|
+	*/
+    'android_channel_id' => env('ONESIGNAL_ANDROID_CHANNEL_ID'),
+
+    /*
+	|--------------------------------------------------------------------------
 	| Guzzle Timeout
 	|--------------------------------------------------------------------------
 	|

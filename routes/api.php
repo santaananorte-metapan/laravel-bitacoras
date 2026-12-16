@@ -17,4 +17,5 @@ use App\Http\Controllers\ApiNotificacion;
 
 Route::post('prueba-noti',  [ApiNotificacion::class, 'enviarNotificacion']);
 Route::get('lista/ticket-pendientes',  [ApiNotificacion::class, 'listaTicketPendientes']);
+Route::post('onesignal/registrar',  [ApiNotificacion::class, 'registrarOneSignal'])->middleware('throttle:10,1');
 

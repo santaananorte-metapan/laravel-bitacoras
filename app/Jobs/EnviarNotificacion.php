@@ -50,20 +50,25 @@ class EnviarNotificacion implements ShouldQueue
         Log::info("Token: " . (is_array($tokenOneSignal) ? json_encode($tokenOneSignal) : $tokenOneSignal));
 
         try {
+            $payload = [
+                'app_id'           => config('onesignal.app_id'),
+                'contents'         => ['en' => $mensajeNoti],
+                'headings'         => ['en' => $tituloNoti],
+                'target_channel'   => 'push',
+                // la app registra el ID de suscripción push (OneSignal.User.pushSubscription.id)
+                'include_subscription_ids' => is_array($tokenOneSignal)
+                    ? array_values($tokenOneSignal)
+                    : [$tokenOneSignal],
+            ];
+
+            // el canal Android pertenece a cada app de OneSignal: solo si está configurado
+            if (!empty(config('onesignal.android_channel_id'))) {
+                $payload['android_channel_id'] = config('onesignal.android_channel_id');
+            }
+
             $client = new Client();
-            $response = $client->post('https://onesignal.com/api/v1/notifications', [
-                'json' => [
-                    'app_id'           => config('onesignal.app_id'),
-                    'contents'         => ['en' => $mensajeNoti],
-                    'headings'         => ['en' => $tituloNoti],
-                    'android_channel_id' => 'a4d218c6-cfb3-4b3b-bf07-c76cf8d57b5e',
-                    'target_channel'   => 'push',
-                    'include_aliases'  => [
-                        'onesignal_id' => is_array($tokenOneSignal)
-                            ? $tokenOneSignal
-                            : [$tokenOneSignal],
-                    ],
-                ],
+            $response = $client->post('https://api.onesignal.com/notifications', [
+                'json' => $payload,
                 'headers' => [
                     'Authorization' => 'Key ' . config('onesignal.rest_api_key'),
                     'Content-Type'  => 'application/json',
