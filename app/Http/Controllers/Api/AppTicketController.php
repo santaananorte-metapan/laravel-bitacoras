@@ -106,12 +106,19 @@ class AppTicketController extends Controller
             return ['success' => 0];
         }
 
-        $consulta = BitacorasIncidencias::where('id', $id)->whereIn('estado', [0, 1]);
+        $ticket = BitacorasIncidencias::where('id', $id)->first();
 
-        // 2 = el ticket ya no existe o ya fue completado
-        if (!$consulta->exists()) {
+        // 2 = el ticket ya no existe o no está en proceso (hay que tomarlo primero, o ya se completó)
+        if (!$ticket || (int) $ticket->estado !== 1) {
             return ['success' => 2];
         }
+
+        // 4 = lo tomó otra persona: solo ella puede modificarlo
+        if ((int) $ticket->id_usuario_enproceso !== (int) $request->user()->id) {
+            return ['success' => 4];
+        }
+
+        $consulta = BitacorasIncidencias::where('id', $id);
 
         // (no se usa el conteo de filas: MySQL devuelve 0 si los datos no cambiaron)
         $consulta->update([
@@ -128,7 +135,8 @@ class AppTicketController extends Controller
 
     /**
      * Avanza un paso: Pendiente -> En proceso (tomar) -> Completado (resolver).
-     * success: 1 = ok, 0 = datos inválidos, 2 = el ticket cambió de estado (recargar), 3 = falta completar fecha/nivel
+     * success: 1 = ok, 0 = datos inválidos, 2 = el ticket cambió de estado (recargar), 3 = falta completar fecha/nivel,
+     *          4 = lo tomó otra persona (solo ella puede resolverlo)
      */
     public function estado(Request $request, int $id)
     {
@@ -148,6 +156,11 @@ class AppTicketController extends Controller
             if (!$ticket || (int) $ticket->estado !== $nuevo - 1) {
                 DB::rollback();
                 return ['success' => 2];
+            }
+
+            if ($nuevo === 2 && (int) $ticket->id_usuario_enproceso !== (int) $request->user()->id) {
+                DB::rollback();
+                return ['success' => 4];
             }
 
             if ($nuevo === 2 && (empty($ticket->fecha) || empty($ticket->nivel))) {
