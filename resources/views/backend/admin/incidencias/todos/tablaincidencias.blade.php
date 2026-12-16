@@ -39,6 +39,9 @@
                 <button type="button" class="btn btn-info btn-xs" onclick="informacion({{ $dato->id }})">
                     <i class="fas fa-edit" title="Editar"></i>&nbsp; Editar
                 </button>
+                <button type="button" class="btn btn-danger btn-xs mt-1" onclick="modalBorrar({{ $dato->id }})">
+                    <i class="fas fa-trash-alt" title="Borrar"></i>&nbsp; Borrar
+                </button>
             </td>
         </tr>
     @endforeach

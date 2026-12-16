@@ -106,6 +106,7 @@ Route::middleware(['auth', 'can:editor.sidebar.dashboard'])->group(function () {
 
     Route::post('/admin/bitacora/incidencias/informacion', [BitacorasController::class,'informacionIncidencias']);
     Route::post('/admin/bitacora/incidencias/actualizar', [BitacorasController::class,'actualizarIncidencias']);
+    Route::post('/admin/bitacora/incidencias/borrar', [BitacorasController::class,'borrarIncidencias']);
 
     // SOPORTE
 

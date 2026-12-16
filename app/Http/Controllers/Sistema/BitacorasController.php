@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class BitacorasController extends Controller
@@ -485,6 +486,35 @@ class BitacorasController extends Controller
         }
     }
 
+    /** Borra la incidencia y su archivo adjunto (si lo tiene). */
+    public function borrarIncidencias(Request $request)
+    {
+        $validar = Validator::make($request->all(), ['id' => 'required']);
+
+        if ($validar->fails()) {
+            return ['success' => 0];
+        }
+
+        $incidencia = BitacorasIncidencias::where('id', $request->id)->first();
+
+        if (!$incidencia) {
+            return ['success' => 0];
+        }
+
+        try {
+            $documento = $incidencia->documento;
+            $incidencia->delete();
+
+            if ($documento && Storage::disk('archivos')->exists($documento)) {
+                Storage::disk('archivos')->delete($documento);
+            }
+
+            return ['success' => 1];
+        } catch (\Throwable $e) {
+            Log::info('error ' . $e);
+            return ['success' => 99];
+        }
+    }
 
 
 
