@@ -20,6 +20,19 @@
             </div>
 
             <div class="field">
+                <label for="nombre">Nombre de usuario<span class="req">*</span></label>
+                <input type="text" class="input" id="nombre" name="nombre" maxlength="100" autocomplete="name" placeholder="Su nombre">
+            </div>
+
+            <div class="field">
+                <label for="rustdesk">ID de RustDesk<span class="opcional">Opcional</span></label>
+                <input type="text" class="input" id="rustdesk" name="rustdesk" maxlength="30" inputmode="numeric" autocomplete="off" placeholder="Ejemplo: 123 456 789">
+                <a class="descarga-soporte" href="https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.exe" rel="noopener">
+                    <i class="fas fa-download"></i> Software para Soporte
+                </a>
+            </div>
+
+            <div class="field">
                 <label for="problema">
                     Describa el problema<span class="req">*</span>
                     <span class="contador"><span id="contador">0</span>/2000</span>
@@ -91,6 +104,11 @@
     .select2-container--default .select2-results__option--highlighted[aria-selected],
     .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: #4f5bff; }
     #unidad.is-invalid + .select2-container .select2-selection--single { border-color: #e11d48; }
+    .descarga-soporte {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+        font-size: 14px; font-weight: 600; color: #4f5bff; text-decoration: none;
+    }
+    .descarga-soporte:hover { text-decoration: underline; }
 </style>
 @endpush
 
@@ -106,6 +124,9 @@
         if (guardada && $('#unidad option[value="' + guardada + '"]').length) {
             $('#unidad').val(guardada);
         }
+        // nombre e ID de RustDesk también se recuerdan en este navegador
+        $('#nombre').val(localStorage.getItem('ticket_nombre') || '');
+        $('#rustdesk').val(localStorage.getItem('ticket_rustdesk') || '');
 
         $('#unidad').select2({
             placeholder: 'Seleccione su unidad',
@@ -119,7 +140,7 @@
         });
 
         $('#problema').on('input', function () { $('#contador').text(this.value.length); });
-        $('#unidad, #problema').on('input change', function () { $(this).removeClass('is-invalid'); });
+        $('#unidad, #nombre, #rustdesk, #problema').on('input change', function () { $(this).removeClass('is-invalid'); });
     });
 
     function elegirArchivo(input) {
@@ -152,13 +173,18 @@
 
     function enviarTicket() {
         var unidad = $('#unidad').val();
+        var nombre = $('#nombre').val().trim();
+        var rustdesk = $('#rustdesk').val().trim();
         var problema = $('#problema').val().trim();
 
         if (!unidad) return marcar('unidad', 'Seleccione su unidad');
+        if (!nombre) return marcar('nombre', 'Escriba su nombre');
         if (!problema) return marcar('problema', 'Describa el problema');
 
         var datos = new FormData();
         datos.append('unidad', unidad);
+        datos.append('nombre', nombre);
+        datos.append('rustdesk', rustdesk);
         datos.append('problema', problema);
         datos.append('sitio_web', $('#sitio_web').val());
         var archivo = document.getElementById('documento').files[0];
@@ -171,6 +197,8 @@
             .then(function (r) {
                 if (r.data.success === 1) {
                     localStorage.setItem('ticket_unidad', unidad);
+                    localStorage.setItem('ticket_nombre', nombre);
+                    localStorage.setItem('ticket_rustdesk', rustdesk);
                     $('#numero-ticket').text('Ticket #' + r.data.numero);
                     $('#paso-formulario').hide();
                     $('#paso-enviado').show();

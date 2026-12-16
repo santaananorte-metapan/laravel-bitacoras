@@ -2,14 +2,14 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body { height: 100%; margin: 0; }
+html { height: 100%; }
+body { margin: 0; min-height: 100%; }
 
 body {
     font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     background: #1e2433;
     color: #111827;
     display: flex;
-    align-items: center;
     justify-content: center;
     padding: 32px 16px;
 }
@@ -17,6 +17,8 @@ body {
 .login-wrap {
     width: 100%;
     max-width: 448px;
+    /* centrado vertical que no corta el logo cuando el contenido es más alto que la pantalla */
+    margin: auto 0;
     display: flex;
     flex-direction: column;
     align-items: center;

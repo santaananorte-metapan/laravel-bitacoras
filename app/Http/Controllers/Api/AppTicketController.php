@@ -73,6 +73,8 @@ class AppTicketController extends Controller
                     'id'                 => $t->id,
                     'estado'             => (int) $t->estado,
                     'nombre_unidad'      => $unidades[$t->id_unidad] ?? 'Sin unidad',
+                    'nombre_solicitante' => $t->nombre_solicitante,
+                    'rustdesk_id'        => $t->rustdesk_id,
                     'fecha_registro'     => $registro->format('d-m-Y h:i A'),
                     'hace_cuanto'        => $registro->locale('es')->diffForHumans(),
                     'fecha'              => $t->fecha ? Carbon::parse($t->fecha)->format('Y-m-d') : null,

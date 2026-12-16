@@ -27,6 +27,12 @@
             </td>
             <td>
                 <div class="font-weight-bold">{{ $dato->nombreUnidad ?: 'Sin unidad' }}</div>
+                @if($dato->nombre_solicitante)
+                    <div class="small mt-1"><i class="fas fa-user mr-1 text-muted"></i>{{ $dato->nombre_solicitante }}</div>
+                @endif
+                @if($dato->rustdesk_id)
+                    <div class="small mt-1" title="ID de RustDesk"><i class="fas fa-laptop mr-1 text-muted"></i>RustDesk: <strong>{{ $dato->rustdesk_id }}</strong></div>
+                @endif
             </td>
             <td>
                 <div class="texto-problema">{{ $dato->tipo_incidente }}</div>

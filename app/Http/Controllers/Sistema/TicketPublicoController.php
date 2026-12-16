@@ -34,11 +34,16 @@ class TicketPublicoController extends Controller
 
         $datos = $request->validate([
             'unidad'    => ['required', 'integer', 'exists:unidad,id'],
+            'nombre'    => ['required', 'string', 'max:100'],
+            'rustdesk'  => ['nullable', 'string', 'max:30'],
             'problema'  => ['required', 'string', 'max:2000'],
             'documento' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ], [
             'unidad.required'   => 'Seleccione su unidad.',
             'unidad.exists'     => 'Seleccione una unidad de la lista.',
+            'nombre.required'   => 'Escriba su nombre.',
+            'nombre.max'        => 'El nombre no debe pasar de 100 caracteres.',
+            'rustdesk.max'      => 'El ID de RustDesk no debe pasar de 30 caracteres.',
             'problema.required' => 'Describa el problema.',
             'problema.max'      => 'La descripción no debe pasar de 2000 caracteres.',
             'documento.mimes'   => 'Formatos permitidos: .png .jpg .jpeg .pdf',
@@ -51,7 +56,8 @@ class TicketPublicoController extends Controller
             $ticket = new BitacorasIncidencias();
             $ticket->id_usuario         = null;
             $ticket->id_unidad          = $datos['unidad'];
-            $ticket->nombre_solicitante = null;
+            $ticket->nombre_solicitante = trim($datos['nombre']);
+            $ticket->rustdesk_id        = isset($datos['rustdesk']) && trim($datos['rustdesk']) !== '' ? trim($datos['rustdesk']) : null;
             $ticket->fecha_registro     = $ahora;
             $ticket->fecha              = $ahora->toDateString();
             $ticket->tipo_incidente     = trim($datos['problema']);
