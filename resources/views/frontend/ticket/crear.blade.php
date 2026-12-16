@@ -90,6 +90,7 @@
     @endphp
     <aside class="soporte-lateral">
         <div class="soporte-titulo"><i class="fas fa-headset"></i> Soporte técnico</div>
+        <br><br>
         @foreach($soporte as $persona)
             <a class="soporte-contacto" target="_blank" rel="noopener"
                href="https://wa.me/503{{ str_replace('-', '', $persona['telefono']) }}?text={{ $mensaje }}">
@@ -100,6 +101,7 @@
                 </span>
                 <i class="fas fa-chevron-right soporte-flecha"></i>
             </a>
+            <br>
         @endforeach
     </aside>
 @endsection
