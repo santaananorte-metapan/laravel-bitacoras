@@ -22,16 +22,15 @@ class EnviarNotificacion implements ShouldQueue
      *
      * @return void
      */
-    protected $arrayOnesignal;
     protected $titulo;
     protected $descripcion;
 
     /**
-     * Create a new job instance.
+     * Envía un push a TODOS los dispositivos suscritos de la app de OneSignal
+     * (la app de tickets es interna: instalarla y aceptar notificaciones basta).
      */
-    public function __construct($arrayOnesignal, $titulo, $descripcion)
+    public function __construct($titulo, $descripcion)
     {
-        $this->arrayOnesignal = $arrayOnesignal;
         $this->titulo = $titulo;
         $this->descripcion = $descripcion;
     }
@@ -43,11 +42,9 @@ class EnviarNotificacion implements ShouldQueue
     {
         $tituloNoti = $this->titulo;
         $mensajeNoti = $this->descripcion;
-        $tokenOneSignal = $this->arrayOnesignal;
 
         Log::info("=== EnviarNotificacion JOB INICIADO ===");
         Log::info("Mensaje: " . $mensajeNoti);
-        Log::info("Token: " . (is_array($tokenOneSignal) ? json_encode($tokenOneSignal) : $tokenOneSignal));
 
         try {
             $payload = [
@@ -55,10 +52,8 @@ class EnviarNotificacion implements ShouldQueue
                 'contents'         => ['en' => $mensajeNoti],
                 'headings'         => ['en' => $tituloNoti],
                 'target_channel'   => 'push',
-                // la app registra el ID de suscripción push (OneSignal.User.pushSubscription.id)
-                'include_subscription_ids' => is_array($tokenOneSignal)
-                    ? array_values($tokenOneSignal)
-                    : [$tokenOneSignal],
+                // segmento por defecto de OneSignal con todos los dispositivos suscritos
+                'included_segments' => [config('onesignal.segmento')],
             ];
 
             // el canal Android pertenece a cada app de OneSignal: solo si está configurado

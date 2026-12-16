@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Sistema;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\EnviarNotificacion;
-use App\Models\Administrador;
 use App\Models\BitacorasIncidencias;
 use App\Models\Unidad;
 use Carbon\Carbon;
@@ -73,16 +72,9 @@ class TicketPublicoController extends Controller
             return response()->json(['success' => 99], 500);
         }
 
-        // Aviso push al personal de soporte
-        $tokens = Administrador::whereNotNull('onesignal_player_id')
-            ->where('onesignal_player_id', '!=', '')
-            ->pluck('onesignal_player_id')
-            ->toArray();
-
-        if (!empty($tokens)) {
-            $unidad = Unidad::where('id', $ticket->id_unidad)->value('nombre');
-            dispatch(new EnviarNotificacion($tokens, 'Ticket #' . $ticket->id, Str::limit($unidad . ' — ' . $ticket->tipo_incidente, 120)));
-        }
+        // Aviso push a todos los dispositivos con la app de tickets
+        $unidad = Unidad::where('id', $ticket->id_unidad)->value('nombre');
+        dispatch(new EnviarNotificacion('Ticket #' . $ticket->id, Str::limit($unidad . ' — ' . $ticket->tipo_incidente, 120)));
 
         return ['success' => 1, 'numero' => $ticket->id];
     }
