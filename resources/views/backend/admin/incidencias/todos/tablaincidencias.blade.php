@@ -22,7 +22,12 @@
     @foreach($arrayBitacoraIncidencias as $dato)
         <tr>
             {{-- Usa timestamp para ordenar sin ambigüedad --}}
-            <td data-order="{{ strtotime($dato->fecha) }}">{{ $dato->fechaFormat }}</td>
+            <td data-order="{{ $dato->ordenFecha }}">
+                {{ $dato->fechaFormat }}
+                @if($dato->horaFormat)
+                    <div class="text-muted small">{{ $dato->horaFormat }}</div>
+                @endif
+            </td>
             <td>{{ $dato->nombreUnidad }}</td>
             <td>{{ $dato->nombre_solicitante }}</td>
             <td data-order="{{ $dato->estado }}">

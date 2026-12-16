@@ -415,9 +415,16 @@ class BitacorasController extends Controller
             ->when($request->filled('nivel'), fn ($q) => $q->where('nivel', $request->nivel))
             ->when($request->filled('usuario'), fn ($q) => $this->filtroAtendio($q, $request->usuario))
             ->orderBy('fecha', 'ASC')
+            ->orderBy('fecha_registro', 'ASC')
             ->get()
             ->map(function ($item) use ($usuarios, $unidades, $estados) {
                 $item->fechaFormat = Carbon::parse($item->fecha)->format('d/m/Y');
+                // hora en que se registró; ordena por la fecha del registro y luego por esa hora
+                $registro = $item->fecha_registro ? Carbon::parse($item->fecha_registro) : null;
+                $item->horaFormat = $registro ? $registro->format('h:i A') : '';
+                $item->ordenFecha = Carbon::parse($item->fecha)->setTime(
+                    $registro ? $registro->hour : 0, $registro ? $registro->minute : 0, $registro ? $registro->second : 0
+                )->timestamp;
                 $item->nombreUnidad = $unidades[$item->id_unidad] ?? '';
                 $item->estadoFormat = $estados[$item->estado] ?? '';
                 // quien lo atendió (lo tomó en "Incidencias por revisar")
