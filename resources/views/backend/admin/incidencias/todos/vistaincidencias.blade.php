@@ -190,8 +190,8 @@
 
                                         <div class="form-group">
                                             <label>Tipo Incidente</label>
-                                            <input type="text" maxlength="3000" class="form-control" id="tipo-nuevo"
-                                                   placeholder="Tipo de Incidente">
+                                            <textarea maxlength="3000" rows="3" class="form-control" id="tipo-nuevo"
+                                                      placeholder="Tipo de Incidente"></textarea>
                                         </div>
 
                                         <div class="form-group">
@@ -220,6 +220,22 @@
                                             <label>Observaciones</label>
                                             <input type="text" maxlength="3000" class="form-control"
                                                    id="observacion-nuevo" placeholder="Observaciones">
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Foto o documento</label>
+                                            <div id="documento-actual" class="mb-2" style="display:none">
+                                                <a id="documento-enlace" href="#" target="_blank" rel="noopener">
+                                                    <i class="fas fa-paperclip mr-1"></i>Ver adjunto actual
+                                                </a>
+                                                <div class="form-check mt-1">
+                                                    <input class="form-check-input" type="checkbox" id="documento-quitar">
+                                                    <label class="form-check-label" for="documento-quitar">Quitar el adjunto</label>
+                                                </div>
+                                            </div>
+                                            <input type="file" class="form-control-file" id="documento-nuevo"
+                                                   accept=".jpg,.jpeg,.png,.pdf">
+                                            <small class="text-muted">PNG, JPG o PDF · máximo 5 MB. Si eliges uno, reemplaza al actual.</small>
                                         </div>
 
                                     </div>
@@ -384,6 +400,14 @@
                         $('#select-unidad').val(info.id_unidad);
                         $('#solicitante-nuevo').val(info.nombre_solicitante || '');
                         $('#rustdesk-nuevo').val(info.rustdesk_id || '');
+                        $('#documento-nuevo').val('');
+                        $('#documento-quitar').prop('checked', false);
+                        if (response.data.urlDocumento) {
+                            $('#documento-enlace').attr('href', response.data.urlDocumento);
+                            $('#documento-actual').show();
+                        } else {
+                            $('#documento-actual').hide();
+                        }
                         cambioEstadoEditar();
 
                     } else {
@@ -426,6 +450,17 @@
                 return;
             }
 
+            // adjunto opcional: se valida antes de bloquear el botón
+            const archivo = document.getElementById('documento-nuevo').files[0];
+            if (archivo && !['image/jpeg', 'image/png', 'application/pdf'].includes(archivo.type)) {
+                toastr.error('Formatos permitidos: PNG, JPG o PDF');
+                return;
+            }
+            if (archivo && archivo.size > 5 * 1024 * 1024) {
+                toastr.error('El archivo no debe superar los 5 MB');
+                return;
+            }
+
             const btnGuardar = document.getElementById('btn-guardar');
 
             // Desactivar botón al iniciar
@@ -447,6 +482,8 @@
             formData.append('unidad', unidad);
             formData.append('solicitante', $('#solicitante-nuevo').val());
             formData.append('rustdesk', $('#rustdesk-nuevo').val());
+            if (archivo) formData.append('documento', archivo);
+            formData.append('quitar_documento', $('#documento-quitar').is(':checked') ? '1' : '0');
 
             axios.post('/admin/bitacora/incidencias/actualizar', formData)
                 .then((response) => {

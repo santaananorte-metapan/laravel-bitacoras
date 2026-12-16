@@ -29,11 +29,25 @@
                 @endif
             </td>
             <td>{{ $dato->nombreUnidad }}</td>
-            <td>{{ $dato->nombre_solicitante }}</td>
+            <td>
+                {{ $dato->nombre_solicitante }}
+                @if($dato->rustdesk_id)
+                    <div class="text-muted small no-exportar-texto"><i class="fas fa-desktop mr-1"></i>{{ $dato->rustdesk_id }}</div>
+                @endif
+            </td>
             <td data-order="{{ $dato->estado }}">
                 <span class="badge bg-{{ $colorEstado[$dato->estado] ?? 'secondary' }}">{{ $dato->estadoFormat ?: 'Desconocido' }}</span>
             </td>
-            <td>{{ $dato->tipo_incidente }}</td>
+            <td>
+                {{ $dato->tipo_incidente }}
+                @if($dato->urlDocumento)
+                    <div class="no-exportar-texto">
+                        <a href="{{ $dato->urlDocumento }}" target="_blank" rel="noopener" class="small">
+                            <i class="fas fa-paperclip mr-1"></i>Ver adjunto
+                        </a>
+                    </div>
+                @endif
+            </td>
             <td>{{ $dato->sistema_afectado }}</td>
             <td data-order="{{ $dato->nivel }}">
                 @php [$color, $texto] = $niveles[$dato->nivel] ?? ['secondary', 'Desconocido']; @endphp

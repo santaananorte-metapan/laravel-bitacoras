@@ -17,7 +17,10 @@ window.Exportar = {
                 modifier: { search: 'applied', order: 'applied', page: 'all' },
                 format: {
                     body: function (dato, fila, columna, nodo) {
-                        return $(nodo).text().replace(/\s+/g, ' ').trim();
+                        // lo marcado con .no-exportar-texto solo se ve en pantalla (p. ej. "Ver adjunto")
+                        var copia = $(nodo).clone();
+                        copia.find('.no-exportar-texto').remove();
+                        return copia.text().replace(/\s+/g, ' ').trim();
                     }
                 }
             }

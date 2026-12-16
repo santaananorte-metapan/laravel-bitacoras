@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class BitacorasController extends Controller
 {
@@ -426,6 +427,8 @@ class BitacorasController extends Controller
                     $registro ? $registro->hour : 0, $registro ? $registro->minute : 0, $registro ? $registro->second : 0
                 )->timestamp;
                 $item->nombreUnidad = $unidades[$item->id_unidad] ?? '';
+                // foto o documento que adjuntó quien creó el ticket
+                $item->urlDocumento = $item->documento ? asset('storage/archivos/' . $item->documento) : null;
                 $item->estadoFormat = $estados[$item->estado] ?? '';
                 // quien lo atendió (lo tomó en "Incidencias por revisar")
                 // (el nombre que escribió quien creó el ticket va en su propia columna "Usuario")
@@ -461,7 +464,9 @@ class BitacorasController extends Controller
         // nombre de quien lo atendió, por si no aparece en la lista del modal (p. ej. un administrador)
         $nombreAtendio = Administrador::where('id', $info->id_usuario_enproceso ?: $info->id_usuario)->value('nombre');
 
-        return ['success' => 1, 'info' => $info, 'nombreAtendio' => $nombreAtendio];
+        $urlDocumento = $info->documento ? asset('storage/archivos/' . $info->documento) : null;
+
+        return ['success' => 1, 'info' => $info, 'nombreAtendio' => $nombreAtendio, 'urlDocumento' => $urlDocumento];
     }
 
 
@@ -476,6 +481,8 @@ class BitacorasController extends Controller
             'atendio' => 'nullable|required_unless:estado,0|exists:administrador,id',
             'solicitante' => 'nullable|string|max:100',
             'rustdesk' => 'nullable|string|max:30',
+            'documento' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'quitar_documento' => 'nullable|in:0,1',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -483,10 +490,27 @@ class BitacorasController extends Controller
         if ($validar->fails()) {
             return ['success' => 0];
         }
+
+        $actual = BitacorasIncidencias::where('id', $request->id)->first();
+        if (!$actual) {
+            return ['success' => 0];
+        }
+
+        // adjunto: se reemplaza si suben otro, se quita si lo piden, si no se conserva
+        $documento = $actual->documento;
+        $nuevoArchivo = null;
+        if ($request->hasFile('documento') && $request->file('documento')->isValid()) {
+            $nuevoArchivo = Str::random(15) . '_' . Carbon::now('America/El_Salvador')->format('YmdHis') . '.'
+                . strtolower($request->file('documento')->getClientOriginalExtension());
+            Storage::disk('archivos')->putFileAs('', $request->file('documento'), $nuevoArchivo);
+            $documento = $nuevoArchivo;
+        } elseif ($request->quitar_documento === '1') {
+            $documento = null;
+        }
+
         DB::beginTransaction();
 
         try {
-            $actual = BitacorasIncidencias::where('id', $request->id)->first();
             $estado = (int) $request->estado;
             // pendiente = nadie lo atiende; si cambia quién lo atiende se reinicia la fecha en que lo tomó
             $atendio = $estado === 0 ? null : (int) $request->atendio;
@@ -509,14 +533,23 @@ class BitacorasController extends Controller
                 'sistema_afectado' => $request->sistema,
                 'nivel' => $request->nivel,
                 'medida_correctivas' => $request->medida,
-                'observaciones' => $request->observacion
+                'observaciones' => $request->observacion,
+                'documento' => $documento,
             ]);
 
             DB::commit();
+
+            // el archivo anterior se borra solo cuando el cambio ya quedó guardado
+            if ($actual->documento && $actual->documento !== $documento) {
+                Storage::disk('archivos')->delete($actual->documento);
+            }
             return ['success' => 1];
         } catch (\Throwable $e) {
             Log::info('error ' . $e);
             DB::rollback();
+            if ($nuevoArchivo) {
+                Storage::disk('archivos')->delete($nuevoArchivo);
+            }
             return ['success' => 99];
         }
     }
