@@ -37,6 +37,8 @@
         <div class="enlace-pie">@yield('enlace')</div>
     @endif
 
+    @yield('lateral')
+
 </main>
 
 <script src="{{ asset('js/jquery.min.js') }}"></script>

@@ -78,6 +78,33 @@
     </div>
 @endsection
 
+@section('lateral')
+    @php
+        $soporte = [
+            ['nombre' => 'Marlon', 'telefono' => '6995-4720'],
+            ['nombre' => 'Marcos', 'telefono' => '7859-5429'],
+            ['nombre' => 'Giova',  'telefono' => '7860-9153'],
+            ['nombre' => 'Jaime',  'telefono' => '7861-9879'],
+        ];
+        $mensaje = rawurlencode('Hola, necesito soporte técnico.');
+    @endphp
+    <aside class="soporte-lateral">
+        <div class="soporte-titulo"><i class="fas fa-headset"></i> Soporte técnico</div>
+        <p class="soporte-texto">¿Es urgente? Escríbenos por WhatsApp.</p>
+        @foreach($soporte as $persona)
+            <a class="soporte-contacto" target="_blank" rel="noopener"
+               href="https://wa.me/503{{ str_replace('-', '', $persona['telefono']) }}?text={{ $mensaje }}">
+                <i class="fab fa-whatsapp"></i>
+                <span class="soporte-datos">
+                    <span class="soporte-nombre">{{ $persona['nombre'] }}</span>
+                    <span class="soporte-telefono">{{ $persona['telefono'] }}</span>
+                </span>
+                <i class="fas fa-chevron-right soporte-flecha"></i>
+            </a>
+        @endforeach
+    </aside>
+@endsection
+
 @push('css')
 <link href="{{ asset('css/select2.min.css') }}" rel="stylesheet">
 <style>
@@ -109,6 +136,32 @@
         font-size: 14px; font-weight: 600; color: #4f5bff; text-decoration: none;
     }
     .descarga-soporte:hover { text-decoration: underline; }
+
+    /* Soporte técnico: debajo del formulario en pantallas angostas, a la izquierda en las anchas */
+    .soporte-lateral {
+        width: 100%; margin-top: 24px; padding: 20px; box-sizing: border-box;
+        background: #272e40; border: 1px solid #343c52; border-radius: 16px; color: #e5e7eb;
+    }
+    .soporte-titulo { font-size: 18px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .soporte-titulo i { color: #8b93ff; }
+    .soporte-texto { margin: 6px 0 14px; font-size: 14px; color: #a3aac0; }
+    .soporte-contacto {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 8px;
+        border-radius: 10px; background: #1e2433; border: 1px solid #343c52;
+        color: inherit; text-decoration: none; transition: border-color .15s, background .15s;
+    }
+    .soporte-contacto:hover { border-color: #25d366; background: #1f2b2a; }
+    .soporte-contacto .fa-whatsapp { font-size: 26px; color: #25d366; }
+    .soporte-datos { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
+    .soporte-nombre { font-weight: 600; color: #fff; font-size: 15px; }
+    .soporte-telefono { font-size: 13px; color: #a3aac0; }
+    .soporte-flecha { font-size: 12px; color: #6b7280; }
+    @media (min-width: 1200px) {
+        .soporte-lateral {
+            position: fixed; left: 32px; top: 50%; transform: translateY(-50%);
+            width: 260px; margin-top: 0;
+        }
+    }
 </style>
 @endpush
 
@@ -124,9 +177,11 @@
         if (guardada && $('#unidad option[value="' + guardada + '"]').length) {
             $('#unidad').val(guardada);
         }
-        // nombre e ID de RustDesk también se recuerdan en este navegador
-        $('#nombre').val(localStorage.getItem('ticket_nombre') || '');
-        $('#rustdesk').val(localStorage.getItem('ticket_rustdesk') || '');
+        // nombre e ID de RustDesk NO se recuerdan: empiezan vacíos aunque el navegador
+        // intente restaurarlos al recargar, y se borra lo que guardaban versiones anteriores
+        $('#nombre, #rustdesk').val('');
+        localStorage.removeItem('ticket_nombre');
+        localStorage.removeItem('ticket_rustdesk');
 
         $('#unidad').select2({
             placeholder: 'Seleccione su unidad',
@@ -197,8 +252,6 @@
             .then(function (r) {
                 if (r.data.success === 1) {
                     localStorage.setItem('ticket_unidad', unidad);
-                    localStorage.setItem('ticket_nombre', nombre);
-                    localStorage.setItem('ticket_rustdesk', rustdesk);
                     $('#numero-ticket').text('Ticket #' + r.data.numero);
                     $('#paso-formulario').hide();
                     $('#paso-enviado').show();
@@ -225,7 +278,7 @@
     }
 
     function nuevoTicket() {
-        $('#problema').val('');
+        $('#nombre, #rustdesk, #problema').val('');
         $('#contador').text('0');
         quitarArchivo();
         $('#paso-enviado').hide();
