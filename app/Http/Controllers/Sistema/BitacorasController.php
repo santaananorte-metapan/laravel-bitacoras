@@ -421,9 +421,9 @@ class BitacorasController extends Controller
                 $item->nombreUnidad = $unidades[$item->id_unidad] ?? '';
                 $item->estadoFormat = $estados[$item->estado] ?? '';
                 // quien lo atendió (lo tomó en "Incidencias por revisar")
+                // (el nombre que escribió quien creó el ticket va en su propia columna "Usuario")
                 $item->nombreUsuario = $usuarios[$item->id_usuario_enproceso]
                     ?? $usuarios[$item->id_usuario]
-                    ?? $item->nombre_solicitante
                     ?? '';
 
                 return $item;
@@ -787,13 +787,13 @@ class BitacorasController extends Controller
                     ->when($request->filled('unidad'), fn ($q) => $q->where('b.id_unidad', $request->unidad))
                     ->when($request->filled('nivel'), fn ($q) => $q->where('b.nivel', $request->nivel))
                     ->when($request->filled('usuario'), fn ($q) => $this->filtroAtendio($q, $request->usuario, 'b.'))
-                    ->select('b.fecha', 'u.nombre as unidad', 'b.estado',
-                        DB::raw('COALESCE(p.nombre, a.nombre, b.nombre_solicitante) as usuario'),
+                    ->select('b.fecha', 'u.nombre as unidad', 'b.estado', 'b.nombre_solicitante',
+                        DB::raw('COALESCE(p.nombre, a.nombre) as usuario'),
                         'b.tipo_incidente', 'b.sistema_afectado', 'b.nivel', 'b.medida_correctivas', 'b.observaciones')
                     ->orderBy('b.fecha')->get();
-                $columnas = ['FECHA', 'UNIDAD', 'TIPO DE INCIDENTE', 'SISTEMA AFECTADO', 'NIVEL', 'ESTADO', 'RESPONSABLE', 'MEDIDAS CORRECTIVAS', 'OBSERVACIONES'];
+                $columnas = ['FECHA', 'UNIDAD', 'USUARIO', 'TIPO DE INCIDENTE', 'SISTEMA AFECTADO', 'NIVEL', 'ESTADO', 'RESPONSABLE', 'MEDIDAS CORRECTIVAS', 'OBSERVACIONES'];
                 $fila = fn ($r) => [
-                    $this->fechaDMY($r->fecha), $r->unidad, $r->tipo_incidente, $r->sistema_afectado,
+                    $this->fechaDMY($r->fecha), $r->unidad, $r->nombre_solicitante, $r->tipo_incidente, $r->sistema_afectado,
                     $this->estadoIncidenciasTexto($r->nivel), $this->estadoTicketTexto($r->estado), $r->usuario,
                     $r->medida_correctivas, $r->observaciones,
                 ];

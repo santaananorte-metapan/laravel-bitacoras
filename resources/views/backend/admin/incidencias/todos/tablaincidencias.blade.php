@@ -6,14 +6,15 @@
     <thead>
     <tr>
         <th style="width: 9%">Fecha</th>
-        <th style="width: 12%">Unidad</th>
+        <th style="width: 11%">Unidad</th>
+        <th style="width: 9%">Usuario</th>
         <th style="width: 8%">Estado</th>
-        <th style="width: 15%">Tipo Incidente</th>
-        <th style="width: 11%">Sistema Afectado</th>
+        <th style="width: 13%">Tipo Incidente</th>
+        <th style="width: 10%">Sistema Afectado</th>
         <th style="width: 8%">Nivel</th>
         <th style="width: 10%">Atendió</th>
-        <th style="width: 12%">Medida Correctiva</th>
-        <th style="width: 10%">Observaciones</th>
+        <th style="width: 11%">Medida Correctiva</th>
+        <th style="width: 9%">Observaciones</th>
         <th class="no-exportar" style="width: 5%">Opciones</th>
     </tr>
     </thead>
@@ -23,6 +24,7 @@
             {{-- Usa timestamp para ordenar sin ambigüedad --}}
             <td data-order="{{ strtotime($dato->fecha) }}">{{ $dato->fechaFormat }}</td>
             <td>{{ $dato->nombreUnidad }}</td>
+            <td>{{ $dato->nombre_solicitante }}</td>
             <td data-order="{{ $dato->estado }}">
                 <span class="badge bg-{{ $colorEstado[$dato->estado] ?? 'secondary' }}">{{ $dato->estadoFormat ?: 'Desconocido' }}</span>
             </td>
