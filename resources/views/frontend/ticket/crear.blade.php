@@ -101,7 +101,7 @@
                 </span>
                 <i class="fas fa-chevron-right soporte-flecha"></i>
             </a>
-            <br>
+
         @endforeach
     </aside>
 @endsection
