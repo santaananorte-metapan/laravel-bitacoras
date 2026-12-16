@@ -81,16 +81,15 @@
 @section('lateral')
     @php
         $soporte = [
-            ['nombre' => 'Marlon', 'telefono' => '6995-4720'],
-            ['nombre' => 'Marcos', 'telefono' => '7859-5429'],
-            ['nombre' => 'Giova',  'telefono' => '7860-9153'],
-            ['nombre' => 'Jaime',  'telefono' => '7861-9879'],
+            ['nombre' => 'Marlon Miranda', 'telefono' => '6995-4720'],
+            ['nombre' => 'Marcos Umaña', 'telefono' => '7859-5429'],
+            ['nombre' => 'Giovany Rosales',  'telefono' => '7860-9153'],
+            ['nombre' => 'Jaime Ventura',  'telefono' => '7861-9879'],
         ];
         $mensaje = rawurlencode('Hola, necesito soporte técnico.');
     @endphp
     <aside class="soporte-lateral">
         <div class="soporte-titulo"><i class="fas fa-headset"></i> Soporte técnico</div>
-        <p class="soporte-texto">¿Es urgente? Escríbenos por WhatsApp.</p>
         @foreach($soporte as $persona)
             <a class="soporte-contacto" target="_blank" rel="noopener"
                href="https://wa.me/503{{ str_replace('-', '', $persona['telefono']) }}?text={{ $mensaje }}">
@@ -140,22 +139,23 @@
     /* Soporte técnico: debajo del formulario en pantallas angostas, a la izquierda en las anchas */
     .soporte-lateral {
         width: 100%; margin-top: 24px; padding: 20px; box-sizing: border-box;
-        background: #272e40; border: 1px solid #343c52; border-radius: 16px; color: #e5e7eb;
+        background: #ffffff; border-top: 4px solid #25d366; border-radius: 16px; color: #111827;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
     }
-    .soporte-titulo { font-size: 18px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .soporte-titulo i { color: #8b93ff; }
-    .soporte-texto { margin: 6px 0 14px; font-size: 14px; color: #a3aac0; }
+    .soporte-titulo { font-size: 18px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; }
+    .soporte-titulo i { color: #4f5bff; }
+    .soporte-texto { margin: 6px 0 14px; font-size: 14px; color: #6b7280; }
     .soporte-contacto {
         display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 8px;
-        border-radius: 10px; background: #1e2433; border: 1px solid #343c52;
+        border-radius: 10px; background: #f8fafc; border: 1px solid #e5e7eb;
         color: inherit; text-decoration: none; transition: border-color .15s, background .15s;
     }
-    .soporte-contacto:hover { border-color: #25d366; background: #1f2b2a; }
+    .soporte-contacto:hover { border-color: #25d366; background: #f0fdf4; }
     .soporte-contacto .fa-whatsapp { font-size: 26px; color: #25d366; }
     .soporte-datos { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
-    .soporte-nombre { font-weight: 600; color: #fff; font-size: 15px; }
-    .soporte-telefono { font-size: 13px; color: #a3aac0; }
-    .soporte-flecha { font-size: 12px; color: #6b7280; }
+    .soporte-nombre { font-weight: 600; color: #111827; font-size: 15px; }
+    .soporte-telefono { font-size: 13px; color: #6b7280; }
+    .soporte-flecha { font-size: 12px; color: #9ca3af; }
     @media (min-width: 1200px) {
         .soporte-lateral {
             position: fixed; left: 32px; top: 50%; transform: translateY(-50%);
