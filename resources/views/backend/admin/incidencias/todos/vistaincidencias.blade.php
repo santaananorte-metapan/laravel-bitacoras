@@ -139,9 +139,49 @@
                                             <input type="hidden" id="id-editar">
                                         </div>
 
-                                        <div class="form-group" style="width: 30%">
-                                            <label>Fecha <span style="color: red">*</span></label>
-                                            <input type="date" class="form-control" id="fechahora-nuevo">
+                                        <div class="row">
+                                            <div class="form-group col-md-4">
+                                                <label>Fecha <span style="color: red">*</span></label>
+                                                <input type="date" class="form-control" id="fechahora-nuevo">
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label>Estado <span style="color: red">*</span></label>
+                                                <select class="form-control" id="select-estado" onchange="cambioEstadoEditar()">
+                                                    <option value="0">Pendiente</option>
+                                                    <option value="1">En proceso</option>
+                                                    <option value="2">Completado</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label>Atendió</label>
+                                                <select class="form-control" id="select-atendio">
+                                                    <option value="">— Nadie —</option>
+                                                    @foreach($arrayUsuarios as $usuario)
+                                                        <option value="{{ $usuario->id }}">{{ $usuario->nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="form-group col-md-4">
+                                                <label>Unidad <span style="color: red">*</span></label>
+                                                <select class="form-control" id="select-unidad">
+                                                    @foreach($arrayUnidades as $unidad)
+                                                        <option value="{{ $unidad->id }}">{{ $unidad->nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label>Usuario</label>
+                                                <input type="text" maxlength="100" class="form-control" id="solicitante-nuevo"
+                                                       placeholder="Nombre de quien reportó">
+                                            </div>
+                                            <div class="form-group col-md-4">
+                                                <label>ID de RustDesk</label>
+                                                <input type="text" maxlength="30" class="form-control" id="rustdesk-nuevo"
+                                                       placeholder="ID de RustDesk">
+                                            </div>
                                         </div>
 
                                         <div class="form-group">
@@ -327,6 +367,19 @@
 
                         document.getElementById('select-nivel').value = response.data.info.nivel;
 
+                        const info = response.data.info;
+                        $('#select-estado').val(info.estado);
+                        // registros viejos no tienen quién lo tomó: se usa quien lo registró
+                        const atendio = info.id_usuario_enproceso || info.id_usuario || '';
+                        if (atendio && !$('#select-atendio option[value="' + atendio + '"]').length) {
+                            $('#select-atendio').append(new Option(response.data.nombreAtendio || ('Usuario #' + atendio), atendio));
+                        }
+                        $('#select-atendio').val(atendio);
+                        $('#select-unidad').val(info.id_unidad);
+                        $('#solicitante-nuevo').val(info.nombre_solicitante || '');
+                        $('#rustdesk-nuevo').val(info.rustdesk_id || '');
+                        cambioEstadoEditar();
+
                     } else {
                         toastr.error('Información no encontrada');
                     }
@@ -345,9 +398,20 @@
             var nivel = document.getElementById('select-nivel').value;
             var medida = document.getElementById('medida-nuevo').value;
             var observacion = document.getElementById('observacion-nuevo').value;
+            var estado = $('#select-estado').val();
+            var atendio = $('#select-atendio').val();
+            var unidad = $('#select-unidad').val();
 
             if (fecha === '') {
                 toastr.error('Fecha es requerida');
+                return;
+            }
+            if (!unidad) {
+                toastr.error('Unidad es requerida');
+                return;
+            }
+            if (estado !== '0' && !atendio) {
+                toastr.error('Seleccione quién atendió');
                 return;
             }
 
@@ -366,6 +430,11 @@
             formData.append('nivel', nivel);
             formData.append('medida', medida);
             formData.append('observacion', observacion);
+            formData.append('estado', estado);
+            formData.append('atendio', atendio || '');
+            formData.append('unidad', unidad);
+            formData.append('solicitante', $('#solicitante-nuevo').val());
+            formData.append('rustdesk', $('#rustdesk-nuevo').val());
 
             axios.post('/admin/bitacora/incidencias/actualizar', formData)
                 .then((response) => {
@@ -387,6 +456,13 @@
                     btnGuardar.disabled = false;
                     btnGuardar.textContent = 'Actualizar';
                 });
+        }
+
+        // un ticket pendiente no lo atiende nadie todavía
+        function cambioEstadoEditar() {
+            const pendiente = $('#select-estado').val() === '0';
+            if (pendiente) $('#select-atendio').val('');
+            $('#select-atendio').prop('disabled', pendiente);
         }
 
         function modalBorrar(id) {

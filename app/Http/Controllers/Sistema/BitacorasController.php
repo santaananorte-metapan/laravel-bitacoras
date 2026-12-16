@@ -454,8 +454,14 @@ class BitacorasController extends Controller
 
         $info = BitacorasIncidencias::where('id', $request->id)->first();
 
+        if (!$info) {
+            return ['success' => 0];
+        }
 
-        return ['success' => 1, 'info' => $info];
+        // nombre de quien lo atendió, por si no aparece en la lista del modal (p. ej. un administrador)
+        $nombreAtendio = Administrador::where('id', $info->id_usuario_enproceso ?: $info->id_usuario)->value('nombre');
+
+        return ['success' => 1, 'info' => $info, 'nombreAtendio' => $nombreAtendio];
     }
 
 
@@ -464,6 +470,11 @@ class BitacorasController extends Controller
         $regla = array(
             'id' => 'required',
             'fecha' => 'required',
+            'estado' => 'required|in:0,1,2',
+            'unidad' => 'required|exists:unidad,id',
+            'atendio' => 'nullable|required_unless:estado,0|exists:administrador,id',
+            'solicitante' => 'nullable|string|max:100',
+            'rustdesk' => 'nullable|string|max:30',
         );
 
         $validar = Validator::make($request->all(), $regla);
@@ -474,8 +485,22 @@ class BitacorasController extends Controller
         DB::beginTransaction();
 
         try {
+            $actual = BitacorasIncidencias::where('id', $request->id)->first();
+            $estado = (int) $request->estado;
+            // pendiente = nadie lo atiende; si cambia quién lo atiende se reinicia la fecha en que lo tomó
+            $atendio = $estado === 0 ? null : (int) $request->atendio;
+            $fechaEnProceso = $atendio === null ? null
+                : ((int) $actual->id_usuario_enproceso === $atendio && $actual->fecha_enproceso
+                    ? $actual->fecha_enproceso
+                    : Carbon::now('America/El_Salvador'));
 
             BitacorasIncidencias::where('id', $request->id)->update([
+                'estado' => $estado,
+                'id_usuario_enproceso' => $atendio,
+                'fecha_enproceso' => $fechaEnProceso,
+                'id_unidad' => $request->unidad,
+                'nombre_solicitante' => trim((string) $request->solicitante) ?: null,
+                'rustdesk_id' => trim((string) $request->rustdesk) ?: null,
                 'fecha' => $request->fecha,
                 'tipo_incidente' => $request->tipo,
                 'sistema_afectado' => $request->sistema,
