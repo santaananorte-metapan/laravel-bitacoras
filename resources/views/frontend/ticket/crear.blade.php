@@ -6,7 +6,7 @@
 
 @section('contenido')
     <div id="paso-formulario">
-        <h1>Crear ticket de soporte</h1>
+        <h1>Crear ticket de soporte</h1> <br>
 
         <form id="form-ticket" onsubmit="event.preventDefault(); enviarTicket();" novalidate>
             <div class="field">
