@@ -74,7 +74,7 @@ class TicketPublicoController extends Controller
 
         // Aviso push a todos los dispositivos con la app de tickets
         $unidad = Unidad::where('id', $ticket->id_unidad)->value('nombre');
-        dispatch(new EnviarNotificacion('Ticket #' . $ticket->id, Str::limit($unidad . ' — ' . $ticket->tipo_incidente, 120)));
+        dispatch(new EnviarNotificacion('Ticket #' . $ticket->id, $unidad ?? 'Sin unidad'));
 
         return ['success' => 1, 'numero' => $ticket->id];
     }

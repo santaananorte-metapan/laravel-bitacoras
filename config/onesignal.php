@@ -38,10 +38,11 @@ return array(
 	|--------------------------------------------------------------------------
 	|
 	| Las notificaciones de tickets se envían a este segmento del panel de
-	| OneSignal ("Total Subscriptions" = todos los dispositivos suscritos).
+	| OneSignal. "All" = todos los dispositivos suscritos (en esta app los
+	| segmentos "Total Subscriptions" / "Subscribed Users" responden vacíos).
 	|
 	*/
-    'segmento' => env('ONESIGNAL_SEGMENTO', 'Total Subscriptions'),
+    'segmento' => env('ONESIGNAL_SEGMENTO', 'All'),
 
     /*
 	|--------------------------------------------------------------------------
